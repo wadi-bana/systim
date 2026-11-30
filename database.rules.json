@@ -6,10 +6,10 @@
       ".read": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager')",
       "$uid": {
         ".read": "auth != null && (auth.uid == $uid || (root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager')))",
-        ".write": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || (root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager' && auth.uid != $uid && data.child('role').val() != 'owner' && newData.child('role').val() != 'owner'))",
+        ".write": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || (root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager' && auth.uid != $uid && data.child('role').exists() && newData.child('role').exists() && data.child('role').val() != 'owner' && newData.child('role').val() != 'owner'))",
         ".validate": "newData.hasChildren(['username', 'fullName', 'email', 'role', 'branchId', 'active'])",
         "role": {
-          ".validate": "newData.isString() && (newData.val() == 'owner' || newData.val() == 'general_manager' || newData.val() == 'general_accountant' || newData.val() == 'branch_manager' || newData.val() == 'branch_accountant' || newData.val() == 'employee' || newData.val() == 'gm' || newData.val() == 'chief_accountant' || newData.val() == 'branch_manager_accountant')"
+          ".validate": "newData.isString() && (newData.val() == 'owner' || newData.val() == 'general_manager' || newData.val() == 'general_accountant' || newData.val() == 'branch_manager' || newData.val() == 'branch_accountant' || newData.val() == 'employee' || newData.val() == 'chief_accountant')"
         },
         "branchId": {
           ".validate": "newData.isString() && (newData.val() == 'all' || newData.val() == 'ajman' || newData.val() == 'bani_yas' || newData.val() == 'aden')"

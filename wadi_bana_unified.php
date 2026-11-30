@@ -4,7 +4,7 @@
  * ============================================================================
  * شركة وادي بناء للنقل الدولي - الملف الموحد الكامل (PHP Backend API + Frontend UI)
  * متوافق بالكامل مع هيكل بيانات النظام الموحد وقاعدة بيانات Firebase RTDB
- * الرابط: https://wadi-bana-b585b-default-rtdb.firebaseio.com/
+ * الرابط: https://wadi-bina1-default-rtdb.europe-west1.firebasedatabase.app/
  * ============================================================================
  */
 
@@ -13,7 +13,7 @@ if (isset($_GET['action'])) {
      * ============================================================================
      * شركة وادي بناء للنقل الدولي - الخلفية البرمجية (PHP Backend API)
      * متوافقة بالكامل مع هيكل بيانات النظام الموحد وقاعدة بيانات Firebase RTDB
-     * الرابط: https://wadi-bana-b585b-default-rtdb.firebaseio.com/
+     * الرابط: https://wadi-bina1-default-rtdb.europe-west1.firebasedatabase.app/
      * ============================================================================
      */
 
@@ -28,7 +28,7 @@ if (isset($_GET['action'])) {
     }
 
     // إعدادات الاتصال بقاعدة بيانات Firebase Realtime Database
-    define('FIREBASE_DB_URL', 'https://wadi-bana-b585b-default-rtdb.firebaseio.com');
+    define('FIREBASE_DB_URL', 'https://wadi-bina1-default-rtdb.europe-west1.firebasedatabase.app');
     // ضع رمز السرية (Database Secret) أو Auth Token هنا إذا كانت قواعد الأمان في فيربيس مقيدة
     define('FIREBASE_AUTH_SECRET', '');
 
@@ -2695,13 +2695,13 @@ header('Content-Type: text/html; charset=utf-8');
             } = window.jspdf;
 
             const firebaseConfig = {
-                apiKey: "AIzaSyCX0AnjNnffeRCFGDugKeOI8k8adJC1aqs",
-                authDomain: "wadi-bana-b585b.firebaseapp.com",
-                databaseURL: "https://wadi-bana-b585b-default-rtdb.firebaseio.com/",
-                projectId: "wadi-bana-b585b",
-                storageBucket: "wadi-bana-b585b.firebasestorage.app",
-                messagingSenderId: "57806694102",
-                appId: "1:57806694102:web:8b2f38f1b86c0240290b77"
+                apiKey: "AIzaSyD_H3BtCl-rJbIH1upGF0Gou8h0mh8rItE",
+                authDomain: "wadi-bina1.firebaseapp.com",
+                databaseURL: "https://wadi-bina1-default-rtdb.europe-west1.firebasedatabase.app",
+                projectId: "wadi-bina1",
+                storageBucket: "wadi-bina1.firebasestorage.app",
+                messagingSenderId: "22682661405",
+                appId: "1:22682661405:web:a21858c1f36452e248ccf4"
             };
 
             let useFirebase = true;

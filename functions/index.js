@@ -8,7 +8,9 @@ const { getDatabase } = require('firebase-admin/database');
 const { HttpsError, onCall } = require('firebase-functions/v2/https');
 const { onValueWritten } = require('firebase-functions/v2/database');
 
-initializeApp();
+initializeApp({
+  databaseURL: 'https://wadi-bina1-default-rtdb.europe-west1.firebasedatabase.app',
+});
 
 const database = getDatabase();
 const scrypt = promisify(crypto.scrypt);
@@ -330,7 +332,7 @@ exports.changeOwnPassword = onCall(async (request) => {
 exports.auditBranchOperation = onValueWritten(
   {
     ref: '/branches/{branchId}/{section}/{collection}/{recordId}',
-    instance: 'wadi-bana-b585b-default-rtdb',
+    instance: 'wadi-bina1-default-rtdb',
   },
   async (event) => {
     if (!['operations', 'finance', 'staff'].includes(event.params.section)) return;

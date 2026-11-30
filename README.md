@@ -6,6 +6,7 @@
 - `assets/css/app.css`: أنماط الواجهة وتنسيقات الطباعة.
 - `assets/js/app.js`: ملف JavaScript التشغيلي؛ يتحقق من الحساب الداخلي عبر Firebase Functions ثم يستخدم Firebase Custom Token لتأمين اتصال Realtime Database. لا يستخدم تسجيل الدخول مزوّد Email/Password.
 - `assets/images/wadi-bina-logo.jpeg`: شعار وادي بناء المستخدم في الواجهة والتقارير.
+- مشروع Firebase المستخدم هو `wadi-bina1`، وقاعدة Realtime Database في `europe-west1`. إعداد المشروع الافتراضي لأوامر Firebase CLI موجود في `.firebaserc`.
 - تستخدم الصفحة الملفات ذات الأسماء الأساسية أعلاه؛ الملفات التي تحمل `(2)` نسخ مكررة غير مرتبطة.
 - `app-compat.js`: ملف توافق قديم مستقل؛ لا تضفه إلى الصفحة الرئيسية، إذ يكرر أسماء دوال موجودة في التطبيق.
 - `wadi_bana_unified.php` و`api.php`: بدائل PHP تتصل بـFirebase عبر REST، وتحتاج استضافة PHP مع امتداد cURL.
@@ -20,9 +21,9 @@
 ## التشغيل
 
 1. من مجلد المشروع شغّل `python -m http.server 8000`، ثم افتح `http://localhost:8000/index.html`؛ لا تفتح الصفحة من `file://` لأن المتصفح قد يمنع وحدات JavaScript واتصال Firebase.
-2. انشر Cloud Functions وقواعد Realtime Database، وتأكد من إعداد Firebase للويب وتحميل موارد CDN (Tailwind, Chart.js, html2canvas, jsPDF, PDF.js, XLSX, JsBarcode). لا يلزم تفعيل مزوّد Email/Password.
+2. عند ربط المشروع لأول مرة، انشر Cloud Functions وقواعد Realtime Database إلى `wadi-bina1` (`firebase deploy --only functions,database`). تأكد أن الحساب المستخدم للنشر مخوّل في المشروع، وأن إعداد Firebase للويب وموارد CDN (Tailwind, Chart.js, html2canvas, jsPDF, PDF.js, XLSX, JsBarcode) متاحة. لا يلزم تفعيل مزوّد Email/Password.
 3. تبقى بدائل PHP منفصلة؛ شغّلها باستضافة PHP مع cURL، ولا تنقل إعداداتها أو ملفاتها إلى التطبيق الثابت.
-4. اختبر الدخول، حفظ البيانات وإعادة تحميلها، انقطاع/عودة الشبكة، الطباعة والتصدير، واستعادة نسخة احتياطية قبل استخدام بيانات فعلية.
+4. قاعدة المشروع الجديد منفصلة عن المشروع السابق؛ تغيير الإعدادات لا ينسخ السجلات أو حسابات المستخدمين. جهّز بيانات/حسابات `users` في المشروع الجديد عبر إجراء ترحيل آمن قبل الاستخدام، ثم اختبر الدخول وحفظ البيانات وإعادة تحميلها والطباعة والتصدير واستعادة نسخة احتياطية.
 
 تحتوي الصفحة على تحويل مشروط من `wadibana.system.github.io` إلى `https://wadi-bana.github.io/system/` دون تحويل زوار العنوان الجديد. لكي يعمل العنوان القديم، يجب أن يوجَّه من إعدادات النطاق أو GitHub Pages إلى هذه الصفحة؛ الكود وحده لا ينشئ سجل DNS أو يربط نطاقاً غير متاح.
 

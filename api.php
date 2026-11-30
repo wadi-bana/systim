@@ -3,7 +3,7 @@
  * ============================================================================
  * شركة وادي بناء للنقل الدولي - الخلفية البرمجية (PHP Backend API)
  * متوافقة بالكامل مع هيكل بيانات النظام الموحد وقاعدة بيانات Firebase RTDB
- * الرابط: https://wadi-bana-b585b-default-rtdb.firebaseio.com/
+ * الرابط: https://wadi-bina1-default-rtdb.europe-west1.firebasedatabase.app/
  * ============================================================================
  */
 
@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 // إعدادات الاتصال بقاعدة بيانات Firebase Realtime Database
-define('FIREBASE_DB_URL', 'https://wadi-bana-b585b-default-rtdb.firebaseio.com');
+define('FIREBASE_DB_URL', 'https://wadi-bina1-default-rtdb.europe-west1.firebasedatabase.app');
 // ضع رمز السرية (Database Secret) أو Auth Token هنا إذا كانت قواعد الأمان في فيربيس مقيدة
 define('FIREBASE_AUTH_SECRET', '');
 

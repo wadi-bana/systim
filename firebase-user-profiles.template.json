@@ -1,0 +1,56 @@
+{
+  "REPLACE_WITH_AUTH_UID_KHA": {
+    "username": "خالد وليد",
+    "fullName": "خالد وليد",
+    "email": "kha@wd.ae",
+    "role": "general_manager",
+    "branchId": "all",
+    "active": true,
+    "hidden": false
+  },
+  "REPLACE_WITH_AUTH_UID_MAH": {
+    "username": "محمود",
+    "fullName": "محمود",
+    "email": "mah@wd.ae",
+    "role": "general_accountant",
+    "branchId": "all",
+    "active": true,
+    "hidden": false
+  },
+  "REPLACE_WITH_AUTH_UID_YOU": {
+    "username": "يوسف",
+    "fullName": "يوسف",
+    "email": "you@wd.ae",
+    "role": "branch_manager",
+    "branchId": "aden",
+    "active": true,
+    "hidden": false
+  },
+  "REPLACE_WITH_AUTH_UID_ABO": {
+    "username": "عبدالله",
+    "fullName": "عبدالله",
+    "email": "abod@wd.ae",
+    "role": "employee",
+    "branchId": "aden",
+    "active": true,
+    "hidden": false
+  },
+  "REPLACE_WITH_AUTH_UID_MOH": {
+    "username": "محمد ياسر",
+    "fullName": "محمد ياسر",
+    "email": "moh@wd.ae",
+    "role": "employee",
+    "branchId": "bani_yas",
+    "active": true,
+    "hidden": false
+  },
+  "REPLACE_WITH_AUTH_UID_ADMIN": {
+    "username": "admin",
+    "fullName": "admin",
+    "email": "adm@wd.ae",
+    "role": "branch_manager",
+    "branchId": "bani_yas",
+    "active": true,
+    "hidden": false
+  }
+}

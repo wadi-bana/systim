@@ -575,6 +575,7 @@
                             <th class="border border-slate-300 p-2">المسار</th>
                             <th class="border border-slate-300 p-2 man-price-col">السعر</th>
                             <th class="border border-slate-300 p-2">حالة السداد</th>
+                            <th class="border border-slate-300 p-2">قناة الدفع</th>
                         </tr>
                     </thead>
                     <tbody id="manifestTableBody"></tbody>
@@ -662,6 +663,7 @@
                                 <th class="border border-slate-300 p-2">وصف الأصناف وعددها</th>
                                 <th class="border border-slate-300 p-2 cargo-price-col">السعر</th>
                                 <th class="border border-slate-300 p-2">مكان الدفع</th>
+                                <th class="border border-slate-300 p-2">قناة الدفع</th>
                             </tr>
                         </thead>
                         <tbody id="cargoManifestTableBody"></tbody>
@@ -1470,6 +1472,24 @@
                                             value="350">
                                     </div>
                                     <div>
+                                        <label class="block text-xs text-gold mb-1 font-bold">قناة الدفع *</label>
+                                        <input type="hidden" id="passPaymentMethod" value="">
+                                        <div class="grid grid-cols-3 gap-1.5">
+                                            <label class="flex items-center gap-1.5 text-[11px] text-zinc-200 bg-darkbg border border-zinc-800 rounded-lg px-2 py-2 cursor-pointer">
+                                                <input type="checkbox" class="pass-payment-choice accent-amber-500" value="كاش" onchange="selectPaymentMethod('pass', this)">
+                                                <span>كاش</span>
+                                            </label>
+                                            <label class="flex items-center gap-1.5 text-[11px] text-zinc-200 bg-darkbg border border-zinc-800 rounded-lg px-2 py-2 cursor-pointer">
+                                                <input type="checkbox" class="pass-payment-choice accent-amber-500" value="فيزا" onchange="selectPaymentMethod('pass', this)">
+                                                <span>فيزا</span>
+                                            </label>
+                                            <label class="flex items-center gap-1.5 text-[11px] text-zinc-200 bg-darkbg border border-zinc-800 rounded-lg px-2 py-2 cursor-pointer">
+                                                <input type="checkbox" class="pass-payment-choice accent-amber-500" value="تحويل بنكي" onchange="selectPaymentMethod('pass', this)">
+                                                <span>تحويل بنكي</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div>
                                         <label id="lblCount" class="block text-xs text-zinc-400 mb-1">عدد الركاب
                                             *</label>
                                         <select id="passCount" onchange="onPassengerCountChanged()"
@@ -1612,6 +1632,7 @@
                                         <th id="thP8">المبلغ</th>
                                         <th>ملاحظات</th>
                                         <th id="thP9">السداد</th>
+                                        <th>قناة الدفع</th>
                                         <th id="thP10">الفرع</th>
                                         <th id="thP11">إجراءات / طباعة</th>
                                     </tr>
@@ -1759,15 +1780,35 @@
                                     class="w-full bg-darkbg border border-zinc-700 rounded-xl px-3 py-2 text-xs text-zinc-200 outline-none">
                             </div>
 
-                            <div
-                                class="flex justify-between items-center gap-3 bg-zinc-900 p-4 rounded-xl border border-gold">
-                                <label id="lblTotalCalc" for="cargoManualTotal"
-                                    class="text-xs font-bold text-zinc-300">الإجمالي النهائي المحسوب للأصناف (قابل
-                                    للتعديل):</label>
-                                <div class="flex items-center gap-2">
-                                    <input type="number" id="cargoManualTotal" min="0" step="any" value="0" required
-                                        class="w-32 bg-darkbg border border-gold rounded-lg px-3 py-2 text-lg font-black text-gold text-center outline-none">
-                                    <span class="text-sm font-bold text-gold">AED</span>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <div
+                                    class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 bg-zinc-900 p-4 rounded-xl border border-gold">
+                                    <label id="lblTotalCalc" for="cargoManualTotal"
+                                        class="text-xs font-bold text-zinc-300">الإجمالي النهائي المحسوب للأصناف (قابل
+                                        للتعديل):</label>
+                                    <div class="flex items-center gap-2">
+                                        <input type="number" id="cargoManualTotal" min="0" step="any" value="0" required
+                                            class="w-32 bg-darkbg border border-gold rounded-lg px-3 py-2 text-lg font-black text-gold text-center outline-none">
+                                        <span class="text-sm font-bold text-gold">AED</span>
+                                    </div>
+                                </div>
+                                <div class="bg-zinc-900 p-4 rounded-xl border border-gold/60">
+                                    <label class="block text-xs text-gold mb-2 font-bold">قناة الدفع *</label>
+                                    <input type="hidden" id="cargoPaymentMethod" value="">
+                                    <div class="grid grid-cols-3 gap-2">
+                                        <label class="flex items-center justify-center gap-2 text-xs text-zinc-200 bg-darkbg border border-zinc-800 rounded-lg px-3 py-2 cursor-pointer">
+                                            <input type="checkbox" class="cargo-payment-choice accent-amber-500" value="كاش" onchange="selectPaymentMethod('cargo', this)">
+                                            <span>كاش</span>
+                                        </label>
+                                        <label class="flex items-center justify-center gap-2 text-xs text-zinc-200 bg-darkbg border border-zinc-800 rounded-lg px-3 py-2 cursor-pointer">
+                                            <input type="checkbox" class="cargo-payment-choice accent-amber-500" value="فيزا" onchange="selectPaymentMethod('cargo', this)">
+                                            <span>فيزا</span>
+                                        </label>
+                                        <label class="flex items-center justify-center gap-2 text-xs text-zinc-200 bg-darkbg border border-zinc-800 rounded-lg px-3 py-2 cursor-pointer">
+                                            <input type="checkbox" class="cargo-payment-choice accent-amber-500" value="تحويل بنكي" onchange="selectPaymentMethod('cargo', this)">
+                                            <span>تحويل بنكي</span>
+                                        </label>
+                                    </div>
                                 </div>
                             </div>
 
@@ -1807,6 +1848,7 @@
                                         <th id="thC6">الإجمالي</th>
                                         <th>ملاحظات</th>
                                         <th id="thC7">الحالة</th>
+                                        <th>قناة الدفع</th>
                                         <th id="thC8">الفرع</th>
                                         <th id="thC9">إجراءات / طباعة</th>
                                     </tr>

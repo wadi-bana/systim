@@ -2127,6 +2127,27 @@ function openManifestForTrip(tripDate) {
     document.getElementById('manifestModal').classList.remove('hidden');
 }
 
+function selectPaymentMethod(type, checkbox) {
+    const prefix = type === 'cargo' ? 'cargo' : 'pass';
+    document.querySelectorAll(`.${prefix}-payment-choice`).forEach((choice) => {
+        if (choice !== checkbox) choice.checked = false;
+    });
+    document.getElementById(`${prefix}PaymentMethod`).value = checkbox.checked ? checkbox.value : '';
+}
+
+function setPaymentMethodSelection(type, value) {
+    const prefix = type === 'cargo' ? 'cargo' : 'pass';
+    document.querySelectorAll(`.${prefix}-payment-choice`).forEach((choice) => {
+        choice.checked = choice.value === value;
+    });
+    document.getElementById(`${prefix}PaymentMethod`).value =
+        ['كاش', 'فيزا', 'تحويل بنكي'].includes(value) ? value : '';
+}
+
+function isValidPaymentMethod(value) {
+    return ['', 'كاش', 'فيزا', 'تحويل بنكي'].includes(value);
+}
+
 function deleteTrip(idx) {
     if (!isMahmoudOrGeneralManager()) {
         alert('عذراً، حذف الرحلة متاح فقط للمستخدم محمود وللمدير العام!');
@@ -2373,7 +2394,13 @@ function handleSavePassenger(e) {
     const phone = document.getElementById('passPhone').value;
     const passport = document.getElementById('passPassport').value;
     const payMethod = document.getElementById('passPayMethod').value;
+    const paymentMethod = document.getElementById('passPaymentMethod').value;
     const notes = document.getElementById('passNotes').value.trim();
+
+    if (!isValidPaymentMethod(paymentMethod) || !paymentMethod) {
+        alert('يرجى اختيار قناة الدفع: كاش أو فيزا أو تحويل بنكي!');
+        return;
+    }
 
     if (editId) {
         const idx = db.passengers.findIndex(p => String(p.id) === String(editId));
@@ -2397,6 +2424,7 @@ function handleSavePassenger(e) {
             oldObj.reportingTime = repTime;
             oldObj.fare = fare;
             oldObj.payMethod = payMethod;
+            oldObj.paymentMethod = paymentMethod;
             oldObj.notes = notes;
             if (!oldObj.auditLog) oldObj.auditLog = [{ action: 'إنشاء التذكرة', user: oldObj.createdBy || author, time: oldObj.createdAt || nowStr }];
             oldObj.auditLog.push({ action: 'تعديل التذكرة', user: author, time: nowStr });
@@ -2423,6 +2451,7 @@ function handleSavePassenger(e) {
             reportingTime: repTime,
             fare: fare,
             payMethod: payMethod,
+            paymentMethod: paymentMethod,
             notes: notes,
             branch: currentUser.branch || 'فرع عجمان',
             createdBy: author,
@@ -2484,6 +2513,7 @@ function editPassenger(id) {
     document.getElementById('passOrigin').value = p.origin;
     document.getElementById('passDestination').value = p.destination;
     document.getElementById('passPayMethod').value = p.payMethod;
+    setPaymentMethodSelection('pass', p.paymentMethod);
     document.getElementById('passReportingTime').value = p.reportingTime;
     document.getElementById('passNotes').value = p.notes || '';
 
@@ -2499,6 +2529,7 @@ function editPassenger(id) {
 
 function resetPassengerForm() {
     document.getElementById('passengerForm').reset();
+    setPaymentMethodSelection('pass', '');
     document.getElementById('passEditId').value = '';
     document.getElementById('passDate').value = new Date().toISOString().split('T')[0];
     document.getElementById('passManualTotal').value = 350;
@@ -2594,6 +2625,7 @@ function renderPassengerManifestTable() {
                     <td class="border border-slate-300 p-2">${p.origin} ➔ ${p.destination}</td>
                     <td class="border border-slate-300 p-2 font-bold man-price-col">${p.fare} AED</td>
                     <td class="border border-slate-300 p-2 font-bold">${p.payMethod}</td>
+                    <td class="border border-slate-300 p-2 font-bold">${p.paymentMethod || '-'}</td>
                 `;
 
         // صفوف مستقلة للركاب الإضافيين في المانفيستو برقم تذكرة مستقل
@@ -2610,6 +2642,7 @@ function renderPassengerManifestTable() {
                             <td class="border border-slate-300 p-2 bg-slate-50">${p.origin} ➔ ${p.destination}</td>
                             <td class="border border-slate-300 p-2 text-xs text-slate-500 man-price-col bg-slate-50">مشمول بتذكرة #${p.id}</td>
                             <td class="border border-slate-300 p-2 font-bold bg-slate-50">${p.payMethod}</td>
+                            <td class="border border-slate-300 p-2 font-bold bg-slate-50">${p.paymentMethod || '-'}</td>
                         `;
             });
         }
@@ -2808,7 +2841,13 @@ function handleSaveCargo(e) {
     const rPhone = document.getElementById('cargoReceiverPhone').value;
     const rAddr = document.getElementById('cargoReceiverAddress').value;
     const payStatus = document.getElementById('cargoPaymentStatus').value;
+    const paymentMethod = document.getElementById('cargoPaymentMethod').value;
     const notes = document.getElementById('cargoNotes').value.trim();
+
+    if (!isValidPaymentMethod(paymentMethod) || !paymentMethod) {
+        alert('يرجى اختيار قناة الدفع: كاش أو فيزا أو تحويل بنكي!');
+        return;
+    }
 
     if (tripId) {
         const selectedTrip = (db.trips || []).find(t => String(t.id) === String(tripId));
@@ -2844,6 +2883,7 @@ function handleSaveCargo(e) {
             oldObj.items = items;
             oldObj.grandTotal = grandTotal;
             oldObj.paymentStatus = payStatus;
+            oldObj.paymentMethod = paymentMethod;
             oldObj.notes = notes;
             oldObj.photos = [...currentCargoAttachments];
             if (!oldObj.auditLog) oldObj.auditLog = [{ action: 'إنشاء الفاتورة', user: oldObj.createdBy || author, time: oldObj.createdAt || nowStr }];
@@ -2869,6 +2909,7 @@ function handleSaveCargo(e) {
             items: items,
             grandTotal: grandTotal,
             paymentStatus: payStatus,
+            paymentMethod: paymentMethod,
             notes: notes,
             photos: [...currentCargoAttachments],
             branch: currentUser.branch || 'فرع عجمان',
@@ -2910,6 +2951,7 @@ function editCargo(id) {
     document.getElementById('cargoReceiverPhone').value = c.receiverPhone;
     document.getElementById('cargoReceiverAddress').value = c.receiverAddress;
     document.getElementById('cargoPaymentStatus').value = c.paymentStatus;
+    setPaymentMethodSelection('cargo', c.paymentMethod);
     document.getElementById('cargoNotes').value = c.notes || '';
     currentCargoAttachments = Array.isArray(c.photos) ? [...c.photos] : [];
     renderCargoFormImagesPreview();
@@ -2933,6 +2975,7 @@ function editCargo(id) {
 
 function resetCargoForm() {
     document.getElementById('cargoForm').reset();
+    setPaymentMethodSelection('cargo', '');
     document.getElementById('cargoEditId').value = '';
     document.getElementById('cargoNotes').value = '';
     document.getElementById('cargoItemsRowsContainer').innerHTML = '';
@@ -3019,6 +3062,7 @@ function renderCargoManifestTable() {
                     <td class="border border-slate-300 p-2 text-xs">${itemsDesc}</td>
                     <td class="border border-slate-300 p-2 font-bold text-amber-700 cargo-price-col">${c.grandTotal} AED</td>
                     <td class="border border-slate-300 p-2 font-bold">${c.paymentStatus}</td>
+                    <td class="border border-slate-300 p-2 font-bold">${c.paymentMethod || '-'}</td>
                 `;
     });
 
@@ -4483,6 +4527,7 @@ function handleGlobalSearch() {
                     <td><strong>${p.fare} AED</strong></td>
                     <td class="text-xs text-zinc-300 max-w-[160px] truncate" title="${p.notes || ''}">${p.notes || '-'}</td>
                     <td><span class="bg-amber-950 text-amber-300 px-2 py-0.5 rounded text-xs font-bold">${p.payMethod}</span></td>
+                    <td><span class="bg-sky-950 text-sky-300 px-2 py-0.5 rounded text-xs font-bold">${p.paymentMethod || '-'}</span></td>
                     <td><span class="bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded text-xs">${p.branch || 'فرع عجمان'}</span></td>
                     <td class="space-x-1 space-x-reverse">
                         <button onclick="previewTicketImage('${p.id}')" class="bg-red-600 text-white px-2 py-1 rounded text-xs font-bold"><i class="fa-solid fa-file-pdf"></i> PDF</button>
@@ -4518,6 +4563,7 @@ function handleGlobalSearch() {
                     <td class="text-emerald-400 font-bold">${c.grandTotal} AED</td>
                     <td class="text-xs text-zinc-300 max-w-[160px] truncate" title="${c.notes || ''}">${c.notes || '-'}</td>
                     <td><span class="bg-indigo-950 text-indigo-300 px-2 py-0.5 rounded text-xs">${c.paymentStatus}</span></td>
+                    <td><span class="bg-sky-950 text-sky-300 px-2 py-0.5 rounded text-xs font-bold">${c.paymentMethod || '-'}</span></td>
                     <td><span class="bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded text-xs">${c.branch || 'فرع عجمان'}</span></td>
                     <td class="space-x-1 space-x-reverse">
                         <button onclick="previewCargoImage('${c.id}')" class="bg-red-600 text-white px-2 py-1 rounded text-xs font-bold"><i class="fa-solid fa-file-pdf"></i> PDF</button>
@@ -4693,7 +4739,7 @@ Object.assign(window, {
     openTripDetailsModal, switchTripDetailsBranch, updateTripTicketPaymentFromFinance, updateTripCargoPaymentFromFinance, openAddTicketForDepartedTrip, openAddCargoForDepartedTrip,
     handleSaveDriverAccount, editDriverAccount, resetDriverForm, deleteDriverAccount, previewDriverAccount, calculateDriverNet,
     onEmpRoleTypeChange, handleSaveEmployee, editEmployee, resetEmployeeForm, deleteEmployee, handleSaveAdvance, handleCashReceiptForEmployee,
-    handleSavePassenger, editPassenger, resetPassengerForm, onPassengerCountChanged, updateReportingTimeAutomatically,
+    handleSavePassenger, editPassenger, resetPassengerForm, onPassengerCountChanged, updateReportingTimeAutomatically, selectPaymentMethod,
     handleSaveCargo, editCargo, resetCargoForm, addCargoItemRow, calculateCargoTotal,
     handleCargoImagesSelect, removeCargoAttachment, renderCargoFormImagesPreview, viewCargoPhotos,
     toggleManualTransitForm, handleTransitDragOver, handleTransitDragLeave, handleTransitDrop, handleTransitPdfFiles,

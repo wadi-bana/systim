@@ -309,28 +309,6 @@
                 border-collapse: collapse !important;
             }
 
-            #manifestPrintArea .overflow-x-auto,
-            #cargoManifestPrintArea .overflow-x-auto {
-                overflow: visible !important;
-            }
-
-            #manifestPrintArea thead,
-            #cargoManifestPrintArea thead {
-                display: table-header-group !important;
-            }
-
-            #manifestPrintArea table,
-            #cargoManifestPrintArea table {
-                table-layout: fixed !important;
-                font-size: 8pt !important;
-            }
-
-            #manifestPrintArea tr,
-            #cargoManifestPrintArea tr {
-                break-inside: avoid !important;
-                page-break-inside: avoid !important;
-            }
-
             tr {
                 page-break-inside: avoid !important;
                 page-break-after: auto !important;

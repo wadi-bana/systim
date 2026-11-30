@@ -38,17 +38,10 @@ let cloudDataLoaded = false;
 let cloudDataExists = false;
 let currentCargoAttachments = [];
 let currentTab = 'dashboard';
-let invoiceManagementMode = 'tickets';
-const CARGO_DELIVERY_STATUSES = ['جديد', 'تم الشحن', 'في مكتب عدن', 'في مكتب عجمان', 'في مكتب بني ياس'];
 let currentPreviewTicket = null;
 let currentPreviewCargo = null;
 let currentPreviewDebt = null;
 let financeOverrideDepartedTripId = null;
-let barcodeScannerInstance = null;
-let paymentUpdateRouteRecord = null;
-let businessDayStatusTimer = null;
-const PAYMENT_TICKET_STATUSES = ['مدفوع', 'الدفع عند الباص', 'مؤجل باليمن', 'أجل بالامارات', 'الدفع باليمن'];
-const PAYMENT_CARGO_STATUSES = ['مدفوع', 'أجل بالامارات', 'الدفع باليمن', 'مؤجل باليمن'];
 
 // دوال توليد أسماء ملفات التذاكر والفواتير حسب النوع والرقم
 function getTicketFileName(ticketObj = null) {
@@ -157,48 +150,6 @@ const translations = {
         headTitle: 'شركة وادي بناء للنقل الدولي', headSub: 'النظام الموحد الشامل (Firebase v13.2.0)',
         btnBackup: 'نسخة JSON', btnBackupPDF: 'نسخة احتياطية PDF', btnRestore: 'استرجاع JSON', btnRestorePDF: 'استعادة من PDF', btnLogout: 'خروج',
         tDashboard: 'لوحة التحكم', tPassengers: 'التذاكر والركاب', tCargo: 'فواتير الشحن', tFin: 'الإدارة المالية',
-        tInvoiceManagement: 'إدارة التذاكر والفواتير',
-        invoiceManagementHeader: 'إدارة التذاكر وفواتير الشحن',
-        invoiceManagementSubtitle: 'تابع السجلات المنشأة وابحث عنها وحدّث حالة الشحن من مكان واحد.',
-        invoiceModeTicketsLabel: 'إدارة التذاكر', invoiceModeCargoLabel: 'إدارة فواتير الشحن',
-        invoiceStatCountLabel: 'إجمالي السجلات', invoiceStatAmountLabel: 'إجمالي المبالغ', invoiceStatStateLabel: 'الحالة النشطة',
-        invoiceTicketFiltersTitle: 'تصفية التذاكر', invoiceCargoFiltersTitle: 'تصفية فواتير الشحن',
-        invoiceFiltersResetLabel: 'مسح الفلاتر', invoiceCargoFiltersResetLabel: 'مسح الفلاتر',
-        invoiceTicketSearchLabel: 'بحث عن التذكرة', invoiceCargoSearchLabel: 'بحث عن الشحنة',
-        invoiceTicketSearch: 'رقم التذكرة، الوكيل، المسافر، أو رقم الهاتف',
-        invoiceCargoSearch: 'رقم الفاتورة، المرسل، المستلم، الهاتف، أو المنطقة',
-        invoiceBookingFilterLabel: 'حالة الحجز', invoiceTripFilterLabel: 'حالة الرحلة',
-        invoiceDeliveryFilterLabel: 'حالة الشحن', invoiceCargoPaymentFilterLabel: 'طريقة الدفع',
-        invoiceResultsTitle: 'سجل التذاكر', invoiceCargoResultsTitle: 'سجل فواتير الشحن',
-        invoiceTableScrollHintText: 'اسحب الجدول جانبياً لعرض جميع الأعمدة',
-        invoiceResultsHint: 'تظهر النتائج حسب نطاق فرع الحساب.',
-        invoiceEmptyTitle: 'لا توجد سجلات', invoiceEmptyDescription: 'جرّب تغيير كلمات البحث أو إزالة الفلاتر.',
-        invoiceEmptyNoMatches: 'لا توجد نتائج مطابقة', invoiceEmptyNoMatchesDescription: 'عدّل كلمات البحث أو الفلاتر لعرض سجلات أخرى.',
-        invoiceFilterAll: 'الكل', invoiceFilterAllTrips: 'كل الرحلات', invoiceFilterAllDelivery: 'كل الحالات',
-        invoiceFilterAllPayment: 'كل طرق الدفع', invoiceFilterScheduled: 'رحلات مجدولة', invoiceFilterDeparted: 'سافر',
-        invoiceFilterOther: 'أخرى', invoiceFilterLegacy: 'حالات سابقة',
-        invoiceColTicketNo: 'رقم التذكرة', invoiceColTripDate: 'تاريخ الرحلة', invoiceColPassenger: 'المسافر',
-        invoiceColPhone: 'رقم الهاتف', invoiceColAgent: 'الوكيل', invoiceColAmount: 'المبلغ المستحق للتاجر',
-        invoiceColPayment: 'طريقة الدفع', invoiceColBookingState: 'حالة الحجز', invoiceColTripState: 'حالة الرحلة',
-        invoiceColInvoiceNo: 'رقم الفاتورة', invoiceColSender: 'اسم المرسل', invoiceColSenderPhone: 'هاتف المرسل',
-        invoiceColRecipient: 'اسم المستلم', invoiceColRecipientPhone: 'هاتف المستلم', invoiceColArea: 'المنطقة',
-        invoiceColItems: 'الأصناف', invoiceColCargoTotal: 'المبلغ', invoiceColDeliveryState: 'حالة الشحنة',
-        invoiceColActions: 'الإجراءات', invoiceColReceiptDate: 'تاريخ الاستلام',
-        invoiceActionPreview: 'عرض الفاتورة', invoiceActionEdit: 'تعديل', invoiceActionDelete: 'حذف',
-        invoiceStateReserved: 'حجز', invoiceStateConfirmed: 'حجز مؤكد', invoiceStateTraveled: 'سافر',
-        invoiceStateTrip: 'رحلة', invoiceStateNoTrip: 'غير مرتبطة برحلة',
-        invoiceSummaryScheduled: 'رحلات مجدولة', invoiceSummaryDelivered: 'وصلت للمكاتب',
-        invoiceStatusSaving: 'جارٍ حفظ حالة الشحنة…', invoiceStatusSaved: 'تم تحديث حالة الشحنة.', invoiceStatusFailed: 'تعذر حفظ حالة الشحنة. تحقق من الاتصال والصلاحيات.', invoiceStatusReadOnly: 'لا تملك صلاحية تحديث حالة هذه الشحنة.',
-        invoiceBookingAllOption: 'الكل', invoiceBookingReservedOption: 'حجز',
-        invoiceBookingConfirmedOption: 'حجز مؤكد', invoiceBookingLegacyOption: 'حالات سابقة',
-        invoiceTripAllOption: 'كل الرحلات', invoiceTripScheduledOption: 'رحلات مجدولة',
-        invoiceTripDepartedOption: 'سافر', invoiceTripOtherOption: 'أخرى',
-        invoiceCargoAllOption: 'كل الحالات', invoiceCargoNewOption: 'جديد',
-        invoiceCargoShippedOption: 'تم الشحن', invoiceCargoAdenOption: 'في مكتب عدن',
-        invoiceCargoAjmanOption: 'في مكتب عجمان', invoiceCargoBaniyasOption: 'في مكتب بني ياس',
-        invoiceCargoPayAllOption: 'كل طرق الدفع', invoiceCargoPayPaidOption: 'مدفوع',
-        invoiceCargoPayEmiratesOption: 'أجل بالامارات', invoiceCargoPayYemenOption: 'الدفع باليمن',
-        invoiceCargoPayDeferredOption: 'مؤجل باليمن', invoiceLegacyLabel: 'سجل قديم',
         searchPh: 'بحث ذكي: رقم البوليصة، اسم العميل، أو الصنف...', btnResetSearch: 'إلغاء',
         lblStat1: 'إجمالي حجوزات الركاب', lblStat3: 'إجمالي المصروفات العامة', lblStat4: 'صافي رصيد الصندوق العام',
         lblChart1: 'مقارنة الإيرادات والمصروفات المالية', lblChart2: 'نسب حالات سداد الفواتير والتذاكر'
@@ -212,48 +163,6 @@ const translations = {
         headTitle: 'Wadi Bina Overland Transport', headSub: 'Comprehensive Unified System (Firebase v13.2.0)',
         btnBackup: 'JSON Backup', btnBackupPDF: 'PDF Backup', btnRestore: 'Restore JSON', btnRestorePDF: 'Restore PDF', btnLogout: 'Logout',
         tDashboard: 'Dashboard', tPassengers: 'Tickets & Passengers', tCargo: 'Cargo Invoices', tFin: 'Financial Management',
-        tInvoiceManagement: 'Ticket & Invoice Management',
-        invoiceManagementHeader: 'Ticket and Cargo Invoice Management',
-        invoiceManagementSubtitle: 'Find issued records and update delivery progress in one place.',
-        invoiceModeTicketsLabel: 'Manage tickets', invoiceModeCargoLabel: 'Manage cargo invoices',
-        invoiceStatCountLabel: 'Records', invoiceStatAmountLabel: 'Total amount', invoiceStatStateLabel: 'Active state',
-        invoiceTicketFiltersTitle: 'Filter tickets', invoiceCargoFiltersTitle: 'Filter cargo invoices',
-        invoiceFiltersResetLabel: 'Clear filters', invoiceCargoFiltersResetLabel: 'Clear filters',
-        invoiceTicketSearchLabel: 'Search tickets', invoiceCargoSearchLabel: 'Search shipments',
-        invoiceTicketSearch: 'Ticket number, agent, passenger, or phone',
-        invoiceCargoSearch: 'Invoice number, sender, recipient, phone, or area',
-        invoiceBookingFilterLabel: 'Booking status', invoiceTripFilterLabel: 'Trip status',
-        invoiceDeliveryFilterLabel: 'Delivery status', invoiceCargoPaymentFilterLabel: 'Payment method',
-        invoiceResultsTitle: 'Ticket register', invoiceCargoResultsTitle: 'Cargo invoice register',
-        invoiceTableScrollHintText: 'Swipe horizontally to view all columns',
-        invoiceResultsHint: 'Results follow the account branch scope.',
-        invoiceEmptyTitle: 'No records yet', invoiceEmptyDescription: 'Try changing the search or clearing filters.',
-        invoiceEmptyNoMatches: 'No matching results', invoiceEmptyNoMatchesDescription: 'Adjust the search or filters to see other records.',
-        invoiceFilterAll: 'All', invoiceFilterAllTrips: 'All trips', invoiceFilterAllDelivery: 'All statuses',
-        invoiceFilterAllPayment: 'All payment methods', invoiceFilterScheduled: 'Scheduled trips', invoiceFilterDeparted: 'Traveled',
-        invoiceFilterOther: 'Other', invoiceFilterLegacy: 'Legacy states',
-        invoiceColTicketNo: 'Ticket number', invoiceColTripDate: 'Trip date', invoiceColPassenger: 'Passenger',
-        invoiceColPhone: 'Phone', invoiceColAgent: 'Agent', invoiceColAmount: 'Amount due to merchant',
-        invoiceColPayment: 'Payment method', invoiceColBookingState: 'Booking status', invoiceColTripState: 'Trip status',
-        invoiceColInvoiceNo: 'Invoice number', invoiceColSender: 'Sender', invoiceColSenderPhone: 'Sender phone',
-        invoiceColRecipient: 'Recipient', invoiceColRecipientPhone: 'Recipient phone', invoiceColArea: 'Area',
-        invoiceColItems: 'Items', invoiceColCargoTotal: 'Amount', invoiceColDeliveryState: 'Delivery status',
-        invoiceColActions: 'Actions', invoiceColReceiptDate: 'Received on',
-        invoiceActionPreview: 'View invoice', invoiceActionEdit: 'Edit', invoiceActionDelete: 'Delete',
-        invoiceStateReserved: 'Reserved', invoiceStateConfirmed: 'Confirmed booking', invoiceStateTraveled: 'Traveled',
-        invoiceStateTrip: 'Trip', invoiceStateNoTrip: 'No linked trip',
-        invoiceSummaryScheduled: 'Scheduled trips', invoiceSummaryDelivered: 'At destination offices',
-        invoiceStatusSaving: 'Saving delivery status…', invoiceStatusSaved: 'Delivery status updated.', invoiceStatusFailed: 'Could not save the delivery status. Check the connection and your permissions.', invoiceStatusReadOnly: 'You cannot update this delivery status.',
-        invoiceBookingAllOption: 'All', invoiceBookingReservedOption: 'Reserved',
-        invoiceBookingConfirmedOption: 'Confirmed booking', invoiceBookingLegacyOption: 'Legacy states',
-        invoiceTripAllOption: 'All trips', invoiceTripScheduledOption: 'Scheduled trips',
-        invoiceTripDepartedOption: 'Traveled', invoiceTripOtherOption: 'Other',
-        invoiceCargoAllOption: 'All statuses', invoiceCargoNewOption: 'New',
-        invoiceCargoShippedOption: 'Shipped', invoiceCargoAdenOption: 'At Aden office',
-        invoiceCargoAjmanOption: 'At Ajman office', invoiceCargoBaniyasOption: 'At Bani Yas office',
-        invoiceCargoPayAllOption: 'All payment methods', invoiceCargoPayPaidOption: 'Paid',
-        invoiceCargoPayEmiratesOption: 'Due in the UAE', invoiceCargoPayYemenOption: 'Pay in Yemen',
-        invoiceCargoPayDeferredOption: 'Deferred in Yemen', invoiceLegacyLabel: 'legacy record',
         searchPh: 'Smart search: Policy No, Client name, Item...', btnResetSearch: 'Reset',
         lblStat1: 'Total Passenger Bookings', lblStat3: 'Total General Expenses', lblStat4: 'Net Cash Box Balance',
         lblChart1: 'Revenue vs Expenses Comparison', lblChart2: 'Invoices & Tickets Payment Status Ratio'
@@ -662,7 +571,6 @@ let initialSyncReceived = 0;
 const BRANCH_IDS = ['ajman', 'bani_yas', 'aden'];
 const branchSnapshots = {};
 const branchAuditSnapshots = {};
-const businessDaySnapshots = {};
 const COLLECTION_PATHS = {
     buses: ['operations', 'buses'],
     trips: ['operations', 'trips'],
@@ -676,7 +584,6 @@ const COLLECTION_PATHS = {
 BRANCH_IDS.forEach(branchId => {
     branchSnapshots[branchId] = { operations: {}, staff: {}, finance: {} };
     branchAuditSnapshots[branchId] = {};
-    businessDaySnapshots[branchId] = null;
 });
 
 function sanitizeForFirebase(obj) {
@@ -696,130 +603,6 @@ function isGeneralScopeRole() {
 
 function getReadableBranchIds() {
     return isGeneralScopeRole() ? BRANCH_IDS : (BRANCH_IDS.includes(currentUser?.branchId) ? [currentUser.branchId] : []);
-}
-
-function getDubaiBusinessDate(now = new Date()) {
-    const parts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Asia/Dubai', year: 'numeric', month: '2-digit', day: '2-digit'
-    }).formatToParts(now);
-    const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
-    return `${values.year}-${values.month}-${values.day}`;
-}
-
-function getDubaiBusinessDayExpiry(now = new Date()) {
-    const parts = new Intl.DateTimeFormat('en', {
-        timeZone: 'Asia/Dubai', year: 'numeric', month: 'numeric', day: 'numeric'
-    }).formatToParts(now);
-    const values = Object.fromEntries(parts.map(part => [part.type, Number(part.value)]));
-    // UAE is UTC+4 year-round; this is the next midnight in Asia/Dubai, in UTC milliseconds.
-    return Date.UTC(values.year, values.month - 1, values.day + 1) - (4 * 60 * 60 * 1000);
-}
-
-function isBusinessDayOpen(branchId, now = Date.now()) {
-    if (!BRANCH_IDS.includes(branchId)) return false;
-    const day = businessDaySnapshots[branchId];
-    return Boolean(day && day.isOpen === true && Number(day.expiresAt) > now && day.businessDate === getDubaiBusinessDate(new Date(now)));
-}
-
-function canManageBusinessDay() {
-    return Boolean(currentUser && ['owner', 'general_manager', 'general_accountant', 'branch_accountant'].includes(currentUser.roleCode));
-}
-
-function getBusinessDayControlBranchIds() {
-    if (currentUser?.roleCode === 'branch_accountant') return BRANCH_IDS.includes(currentUser.branchId) ? [currentUser.branchId] : [];
-    if (!['owner', 'general_manager', 'general_accountant'].includes(currentUser?.roleCode)) return getReadableBranchIds();
-    const selected = document.getElementById('selectedManagerBranch')?.value || '';
-    const selectedId = BRANCH_IDS.includes(selected) ? selected : BRANCH_FIREBASE_VALUES[selected];
-    return BRANCH_IDS.includes(selectedId) ? [selectedId] : BRANCH_IDS;
-}
-
-function getNewRecordBranchId() {
-    if (BRANCH_IDS.includes(currentUser?.branchId)) return currentUser.branchId;
-    const selected = document.getElementById('selectedManagerBranch')?.value || '';
-    const selectedId = BRANCH_IDS.includes(selected) ? selected : BRANCH_FIREBASE_VALUES[selected];
-    return BRANCH_IDS.includes(selectedId) ? selectedId : null;
-}
-
-function requireBusinessDayOpenForNewRecord() {
-    const branchId = getNewRecordBranchId();
-    if (!branchId) {
-        alert('اختر فرعاً محدداً قبل إضافة سجل جديد، ثم تأكد من أن المحاسب فتح يوم العمل لذلك الفرع.');
-        return false;
-    }
-    if (!isBusinessDayOpen(branchId)) {
-        alert(`يوم العمل مغلق في ${FIREBASE_BRANCH_LABELS[branchId]}. لا يمكن تسجيل بيانات جديدة حتى يضغط المحاسب «يوم جديد».`);
-        return false;
-    }
-    return true;
-}
-
-function requireBusinessDaysOpen(branchIds = getReadableBranchIds()) {
-    const closedIds = branchIds.filter(branchId => !isBusinessDayOpen(branchId));
-    if (!branchIds.length || closedIds.length) {
-        const labels = closedIds.map(branchId => FIREBASE_BRANCH_LABELS[branchId] || branchId).join('، ');
-        alert(`لا يمكن إدخال هذه البيانات لأن يوم العمل مغلق في: ${labels || 'الفرع المحدد'}.`);
-        return false;
-    }
-    return true;
-}
-
-function renderBusinessDayControl() {
-    const panel = document.getElementById('businessDayControl');
-    const status = document.getElementById('businessDayStatusText');
-    const icon = document.getElementById('businessDayStatusIcon');
-    const button = document.getElementById('businessDayOpenButton');
-    if (!panel || !currentUser) return;
-
-    panel.classList.remove('hidden');
-    const branchIds = getBusinessDayControlBranchIds();
-    const openIds = branchIds.filter(branchId => isBusinessDayOpen(branchId));
-    const closedIds = branchIds.filter(branchId => !isBusinessDayOpen(branchId));
-    const details = branchIds.map(branchId => {
-        const label = FIREBASE_BRANCH_LABELS[branchId] || branchId;
-        const day = businessDaySnapshots[branchId];
-        return `${label}: ${isBusinessDayOpen(branchId) ? `مفتوح (${day.businessDate})` : 'مغلق'}`;
-    });
-    status.textContent = details.length
-        ? `${details.join(' • ')}. ${closedIds.length ? 'إدخال السجلات الجديدة متوقف في الفروع المغلقة.' : 'يمكن إدخال السجلات الجديدة حتى نهاية اليوم بتوقيت الإمارات.'}`
-        : 'لا يوجد فرع محدد لهذا الحساب.';
-
-    const allOpen = branchIds.length > 0 && openIds.length === branchIds.length;
-    icon.className = allOpen
-        ? 'mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-300'
-        : 'mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-300';
-    icon.innerHTML = allOpen ? '<i class="fa-solid fa-lock-open"></i>' : '<i class="fa-solid fa-lock"></i>';
-    button?.classList.toggle('hidden', !canManageBusinessDay() || allOpen || branchIds.length === 0);
-    if (button) button.disabled = false;
-}
-
-async function openNewBusinessDay() {
-    if (!canManageBusinessDay()) {
-        alert('فتح يوم العمل متاح للمحاسب والمدير العام والمالك فقط.');
-        return;
-    }
-    const branchIds = getBusinessDayControlBranchIds().filter(branchId => !isBusinessDayOpen(branchId));
-    if (!branchIds.length) return;
-    const button = document.getElementById('businessDayOpenButton');
-    if (button) button.disabled = true;
-    const now = new Date();
-    const day = {
-        isOpen: true,
-        businessDate: getDubaiBusinessDate(now),
-        expiresAt: getDubaiBusinessDayExpiry(now),
-        openedAt: Date.now(),
-        openedByUid: activeAuthUid,
-        openedBy: currentUser.username || currentUser.fullName || ''
-    };
-    try {
-        await Promise.all(branchIds.map(branchId => set(ref(rtdb, `branches/${branchId}/businessDay`), day)));
-        branchIds.forEach(branchId => { businessDaySnapshots[branchId] = day; });
-        renderBusinessDayControl();
-        alert(`تم فتح يوم العمل بتاريخ ${day.businessDate} للفروع المحددة. سيُغلق تلقائياً عند منتصف الليل بتوقيت الإمارات.`);
-    } catch (error) {
-        reportFirebaseSyncError('تعذر فتح يوم العمل. تحقق من صلاحيات المحاسب واتصال Firebase.', error);
-    } finally {
-        if (button) button.disabled = false;
-    }
 }
 
 function getReadableCollections() {
@@ -1072,16 +855,10 @@ function initSync() {
     isFirebaseInitialized = true;
     const branches = getReadableBranchIds();
     const collections = getReadableCollections();
-    initialSyncListeners = branches.length * (collections.length + 1);
+    initialSyncListeners = branches.length * collections.length;
     initialSyncReceived = 0;
-    if (!businessDayStatusTimer) businessDayStatusTimer = setInterval(renderBusinessDayControl, 30000);
 
     for (const branchId of branches) {
-        syncUnsubscribers.push(onValue(ref(rtdb, `branches/${branchId}/businessDay`), snapshot => {
-            businessDaySnapshots[branchId] = snapshot.val() || null;
-            initialSyncReceived += 1;
-            hydrateBranchData();
-        }, error => reportFirebaseSyncError(`تعذر تحميل حالة يوم العمل لفرع ${branchId}.`, error)));
         for (const { name, section, collection } of collections) {
             const target = ref(rtdb, `branches/${branchId}/${section}/${collection}`);
             syncUnsubscribers.push(onValue(target, snapshot => {
@@ -1173,16 +950,16 @@ function toggleSidebar() {
 
 const inlineHandlerNames = [
     'add', 'addCargoItemRow', 'calculateDriverNet', 'clearAllTransitRecords',
-    'closeBarcodeScanner', 'closeModal', 'closePaymentUpdateRoute', 'copyTransitTableToClipboard', 'downloadCapturedImage',
+    'closeModal', 'copyTransitTableToClipboard', 'downloadCapturedImage',
     'downloadCargoImageWithWhatsAppPrompt', 'downloadTicketImageWithWhatsAppPrompt',
-    'exportBackupJSON', 'exportDailyClosingPDF', 'exportExcel', 'exportManifestPDF', 'exportMultiPagePDF',
+    'exportBackupJSON', 'exportDailyClosingPDF', 'exportExcel', 'exportMultiPagePDF',
     'exportSystemBackupPDF', 'exportToPDF', 'exportTransitCSV', 'exportTransitExcel',
     'getCargoFileName', 'getDebtFileName', 'getTicketFileName',
     'handleCargoImagesSelect', 'handleGlobalSearch', 'handleLogin',
     'handleLogout', 'handleSaveAdvance', 'handleSaveBus', 'handleSaveCargo',
     'handleSaveDebtInvoice', 'handleSaveDriverAccount', 'handleSaveEmployee',
     'handleSavePassenger', 'handleSaveTransit', 'handleSaveTrip', 'handleSaveUser',
-    'handleSaveVoucher', 'handleTransitPdfFiles', 'handleUserChangePassword', 'openBarcodeScanner', 'openNewBusinessDay',
+    'handleSaveVoucher', 'handleTransitPdfFiles', 'handleUserChangePassword',
     'importBackupJSON', 'importBackupPDF', 'loadSampleTransitVisas',
     'onBusColorSelectChange', 'onBusSelectedForTrip', 'onEmpRoleTypeChange',
     'onPassengerCountChanged', 'onTransitIdentityChange', 'onTripSelectedForCargo',
@@ -1194,7 +971,7 @@ const inlineHandlerNames = [
     'renderCargoManifestTable', 'renderDailyCashClosingReport',
     'renderPassengerManifestTable', 'renderTransitTable', 'resetBusForm',
     'resetCargoForm', 'resetDriverForm', 'resetEmployeeForm', 'resetGlobalSearch',
-    'resetPassengerForm', 'resetTransitForm', 'resetTripForm', 'resetUserForm', 'savePaymentUpdateFromBarcode',
+    'resetPassengerForm', 'resetTransitForm', 'resetTripForm', 'resetUserForm',
     'sendCargoReceiverWhatsApp', 'sendTripReminderWhatsApp',
     'switchFinancialSubTab', 'switchTab', 'switchTripDetailsBranch',
     'toggleDeviceLayoutMode', 'toggleLanguage', 'toggleManualTransitForm',
@@ -1246,24 +1023,14 @@ window.onload = function () {
 
 let autoDownloadHandled = false;
 function checkAutoDownloadFromUrl() {
-    if (autoDownloadHandled || !currentUser || !cloudDataLoaded) return;
+    if (autoDownloadHandled) return;
     const params = new URLSearchParams(window.location.search);
-    const paymentType = params.get('paymentUpdate');
     const dlType = params.get('dl');
     const dlId = params.get('id');
-    if (!dlId) return;
-
-    if (paymentType && ['ticket', 'cargo'].includes(paymentType)) {
-        autoDownloadHandled = true;
-        document.getElementById('loginOverlay').style.display = 'none';
-        openPaymentUpdateRoute(paymentType, dlId);
-        return;
-    }
-
-    if (!dlType) return;
+    if (!dlType || !dlId) return;
 
     if (dlType === 'ticket') {
-        const tkt = getTicketRecordById(dlId);
+        const tkt = (db.passengers || []).find(x => String(x.id) === String(dlId));
         if (tkt) {
             autoDownloadHandled = true;
             document.getElementById('loginOverlay').style.display = 'none';
@@ -1282,217 +1049,6 @@ function checkAutoDownloadFromUrl() {
                 downloadCapturedImage('cargoCaptureArea', getCargoFileName(crg));
             }, 700);
         }
-    }
-}
-
-function getPaymentRecordFromId(type, id) {
-    const normalizedId = String(id || '').trim();
-    if (type === 'ticket') {
-        const booking = (db.passengers || []).find(item => String(item.id) === normalizedId
-            || (item.extraPassengers || []).some(extra => String(extra.ticketNo) === normalizedId));
-        if (!booking) return null;
-        return {
-            type,
-            record: booking,
-            display: getTicketRecordById(normalizedId) || booking,
-            recordKey: String(booking.id),
-            field: 'payMethod',
-            value: booking.payMethod || 'الدفع عند الباص'
-        };
-    }
-    if (type === 'cargo') {
-        const record = (db.cargo || []).find(item => String(item.id) === normalizedId);
-        if (!record) return null;
-        return {
-            type,
-            record,
-            display: record,
-            recordKey: String(record.id),
-            field: 'paymentStatus',
-            value: record.paymentStatus || 'غير مدفوع'
-        };
-    }
-    return null;
-}
-
-function canUpdatePaymentForRecord(type, record) {
-    if (!currentUser || !record) return false;
-    if (['owner', 'general_manager'].includes(currentUser.roleCode)) return true;
-    const branchId = getRecordBranchId(record);
-    if (currentUser.roleCode === 'branch_accountant' && branchId !== currentUser.branchId) return false;
-    if (currentUser.roleCode === 'branch_accountant') return BRANCH_IDS.includes(branchId);
-    if (currentUser.roleCode === 'general_accountant') return currentUser.branchId === 'all' && BRANCH_IDS.includes(branchId);
-    return false;
-}
-
-function setPaymentUpdateStatusOptions(type, currentValue) {
-    const select = document.getElementById('paymentUpdateStatus');
-    if (!select) return;
-    const choices = type === 'ticket' ? [...PAYMENT_TICKET_STATUSES] : [...PAYMENT_CARGO_STATUSES];
-    if (currentValue && !choices.includes(currentValue)) choices.unshift(currentValue);
-    select.replaceChildren(...choices.map(value => {
-        const option = document.createElement('option');
-        option.value = value;
-        option.textContent = invoicePaymentLabel(value);
-        return option;
-    }));
-    select.value = currentValue || choices[0] || '';
-}
-
-function openPaymentUpdateRoute(type, id) {
-    const detail = getPaymentRecordFromId(type, id);
-    if (!detail) {
-        alert('لم يتم العثور على التذكرة أو الفاتورة في بيانات الحساب المتاحة.');
-        closePaymentUpdateRoute();
-        return;
-    }
-    paymentUpdateRouteRecord = detail;
-    document.getElementById('paymentUpdateRecordHint').textContent = 'هذه الصفحة تسمح بتحديث حالة السداد فقط.';
-    document.getElementById('paymentUpdateRecordType').textContent = type === 'ticket' ? 'تذكرة ركاب' : 'فاتورة شحن';
-    document.getElementById('paymentUpdateRecordId').textContent = `#${detail.display.id}`;
-    document.getElementById('paymentUpdateRecordName').textContent = type === 'ticket'
-        ? (detail.display.name || '—') : (detail.display.receiver || detail.display.sender || '—');
-    document.getElementById('paymentUpdateCurrentStatus').textContent = detail.value;
-    setPaymentUpdateStatusOptions(type, detail.value);
-
-    const canEdit = canUpdatePaymentForRecord(type, detail.record);
-    const saveButton = document.getElementById('paymentUpdateSaveBtn');
-    const statusSelect = document.getElementById('paymentUpdateStatus');
-    const error = document.getElementById('paymentUpdateError');
-    saveButton?.classList.toggle('hidden', !canEdit);
-    if (statusSelect) statusSelect.disabled = !canEdit;
-    if (error) {
-        error.classList.toggle('hidden', canEdit);
-        error.textContent = canEdit ? '' : 'صلاحية تعديل السداد غير متاحة لهذا الحساب أو لهذه الرحلة.';
-    }
-    document.getElementById('paymentUpdateModal')?.classList.remove('hidden');
-}
-
-function closePaymentUpdateRoute() {
-    document.getElementById('paymentUpdateModal')?.classList.add('hidden');
-    paymentUpdateRouteRecord = null;
-    const url = new URL(window.location.href);
-    url.searchParams.delete('paymentUpdate');
-    url.searchParams.delete('id');
-    history.replaceState(null, '', url.toString());
-}
-
-async function persistPaymentStatus(type, id, newStatus) {
-    const detail = getPaymentRecordFromId(type, id);
-    if (!detail) throw new Error('لم يتم العثور على السجل المطلوب.');
-    if (!canUpdatePaymentForRecord(type, detail.record)) throw new Error('لا تملك صلاحية تعديل حالة السداد لهذا السجل.');
-    const allowed = type === 'ticket' ? PAYMENT_TICKET_STATUSES : PAYMENT_CARGO_STATUSES;
-    if (!allowed.includes(newStatus) && newStatus !== detail.value) throw new Error('حالة السداد المختارة غير صالحة.');
-    const branchId = getRecordBranchId(detail.record);
-    if (!BRANCH_IDS.includes(branchId)) throw new Error('تعذر تحديد فرع السجل لمزامنة التعديل.');
-    const path = `branches/${branchId}/operations/${type === 'ticket' ? 'passengers' : 'cargo'}/${encodeRecordKey(detail.recordKey)}/${detail.field}`;
-    await set(ref(rtdb, path), newStatus);
-    detail.record[detail.field] = newStatus;
-    detail.value = newStatus;
-    const collection = type === 'ticket' ? 'passengers' : 'cargo';
-    const snapshotRecord = branchSnapshots[branchId]?.operations?.[collection]?.[encodeRecordKey(detail.recordKey)];
-    if (snapshotRecord) snapshotRecord[detail.field] = newStatus;
-    return detail;
-}
-
-async function savePaymentUpdateFromBarcode() {
-    if (!paymentUpdateRouteRecord) return;
-    const button = document.getElementById('paymentUpdateSaveBtn');
-    const error = document.getElementById('paymentUpdateError');
-    const select = document.getElementById('paymentUpdateStatus');
-    if (button) button.disabled = true;
-    if (error) error.classList.add('hidden');
-    try {
-        const detail = await persistPaymentStatus(paymentUpdateRouteRecord.type, paymentUpdateRouteRecord.display.id, select.value);
-        document.getElementById('paymentUpdateCurrentStatus').textContent = detail.value = select.value;
-        refreshUI();
-        alert('تم تحديث حالة السداد ومزامنتها مع Firebase.');
-        closePaymentUpdateRoute();
-    } catch (saveError) {
-        if (error) {
-            error.textContent = saveError.message || 'تعذرت مزامنة حالة السداد مع Firebase.';
-            error.classList.remove('hidden');
-        }
-    } finally {
-        if (button) button.disabled = false;
-    }
-}
-
-function parseScannedInvoiceCode(rawValue) {
-    const raw = String(rawValue || '').trim();
-    if (!raw) return null;
-    try {
-        const url = new URL(raw);
-        const routeType = url.searchParams.get('paymentUpdate') || url.searchParams.get('dl');
-        const routeId = url.searchParams.get('id');
-        if (routeType && routeId && ['ticket', 'cargo'].includes(routeType)) return { type: routeType, id: routeId };
-    } catch (_) { }
-
-    let match = raw.match(/^(?:WB-CARGO-|WADI-CARGO:)(.+)$/i);
-    if (match) return { type: 'cargo', id: match[1].trim() };
-    match = raw.match(/^(?:WADI-TICKET:|WB-)(.+)$/i);
-    if (match) return { type: 'ticket', id: match[1].trim() };
-
-    const ticket = getPaymentRecordFromId('ticket', raw);
-    const cargo = getPaymentRecordFromId('cargo', raw);
-    if (ticket && !cargo) return { type: 'ticket', id: raw };
-    if (cargo && !ticket) return { type: 'cargo', id: raw };
-    return null;
-}
-
-let barcodeScanNavigating = false;
-async function stopBarcodeScanner() {
-    const scanner = barcodeScannerInstance;
-    barcodeScannerInstance = null;
-    if (!scanner) return;
-    try { if (scanner.isScanning) await scanner.stop(); } catch (_) { }
-    try { scanner.clear(); } catch (_) { }
-}
-
-async function closeBarcodeScanner() {
-    await stopBarcodeScanner();
-    document.getElementById('barcodeScannerModal')?.classList.add('hidden');
-    barcodeScanNavigating = false;
-}
-
-async function openBarcodeScanner() {
-    if (typeof Html5Qrcode === 'undefined') {
-        alert('تعذر تحميل قارئ الباركود. تحقق من اتصال الإنترنت ثم أعد تحميل الصفحة.');
-        return;
-    }
-    await stopBarcodeScanner();
-    barcodeScanNavigating = false;
-    document.getElementById('barcodeScannerStatus').textContent = 'اسمح باستخدام الكاميرا ثم امسح الباركود.';
-    document.getElementById('barcodeScannerModal')?.classList.remove('hidden');
-    const formats = typeof Html5QrcodeSupportedFormats !== 'undefined'
-        ? [Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.QR_CODE]
-        : undefined;
-    barcodeScannerInstance = new Html5Qrcode('barcodeReader', formats ? { formatsToSupport: formats } : {});
-    try {
-        await barcodeScannerInstance.start(
-            { facingMode: 'environment' },
-            { fps: 10, qrbox: { width: 300, height: 130 }, aspectRatio: 1.777 },
-            async decodedText => {
-                if (barcodeScanNavigating) return;
-                const match = parseScannedInvoiceCode(decodedText);
-                if (!match) {
-                    document.getElementById('barcodeScannerStatus').textContent = 'لم يُعرف هذا الباركود. امسح باركود تذكرة أو فاتورة شحن من النظام.';
-                    return;
-                }
-                barcodeScanNavigating = true;
-                document.getElementById('barcodeScannerStatus').textContent = 'تمت القراءة. جارٍ فتح تحديث السداد…';
-                await stopBarcodeScanner();
-                const url = new URL(window.location.href);
-                url.search = '';
-                url.searchParams.set('paymentUpdate', match.type);
-                url.searchParams.set('id', match.id);
-                window.location.assign(url.toString());
-            },
-            () => { }
-        );
-    } catch (error) {
-        document.getElementById('barcodeScannerStatus').textContent = 'تعذر تشغيل الكاميرا. تحقق من إذن الكاميرا واستخدم الصفحة عبر HTTPS.';
-        console.error('Barcode scanner error:', error);
     }
 }
 
@@ -1535,7 +1091,6 @@ function switchFinancialSubTab(subId) {
 }
 
 function refreshUI() {
-    renderBusinessDayControl();
     handleGlobalSearch();
     renderDashboardData();
     populateBusDriversDropdown();
@@ -1556,8 +1111,6 @@ function refreshUI() {
     if (currentTab === 'users' && canModifyFinancialsOrAccounts()) {
         renderUsersTable();
     }
-    if (currentTab === 'invoice-management') renderInvoiceManagement();
-
 }
 
 let finBarChartInstance = null;
@@ -1581,398 +1134,6 @@ function getFilteredData(list) {
     const selectedBranch = branchSelect ? branchSelect.value : 'ALL';
     if (selectedBranch === 'ALL') return list;
     return list.filter(item => item.branch === selectedBranch);
-}
-
-function invoiceManagementText(key) {
-    return translations[currentLang]?.[key] || translations.ar[key] || key;
-}
-
-function invoicePaymentLabel(value) {
-    if (currentLang !== 'en') return value || '—';
-    const labels = { 'مدفوع': 'Paid', 'الدفع عند الباص': 'Pay at bus', 'مؤجل باليمن': 'Deferred in Yemen', 'أجل بالامارات': 'Due in the UAE', 'الدفع باليمن': 'Pay in Yemen' };
-    return labels[value] || value || '—';
-}
-
-function invoiceDeliveryStatusLabel(value) {
-    if (currentLang !== 'en') return value || 'جديد';
-    const labels = { 'جديد': 'invoiceCargoNewOption', 'تم الشحن': 'invoiceCargoShippedOption', 'في مكتب عدن': 'invoiceCargoAdenOption', 'في مكتب عجمان': 'invoiceCargoAjmanOption', 'في مكتب بني ياس': 'invoiceCargoBaniyasOption' };
-    return invoiceManagementText(labels[value]) || value || 'New';
-}
-
-function formatInvoiceManagementAmount(value) {
-    const amount = Number(value);
-    const safeAmount = Number.isFinite(amount) ? amount : 0;
-    return new Intl.NumberFormat(currentLang === 'ar' ? 'ar-AE' : 'en-AE', { maximumFractionDigits: 2 }).format(safeAmount) + ' AED';
-}
-
-function normalizeInvoiceSearch(value) {
-    const digits = { '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9', '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4', '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9' };
-    return String(value ?? '').replace(/[٠-٩۰-۹]/g, digit => digits[digit]).toLocaleLowerCase('ar').trim().replace(/\s+/g, ' ');
-}
-
-function invoiceSearchMatches(values, query) {
-    if (!query) return true;
-    const haystack = normalizeInvoiceSearch(values.filter(value => value !== undefined && value !== null).join(' '));
-    if (haystack.includes(query)) return true;
-    const queryDigits = query.replace(/\D/g, '');
-    return queryDigits.length > 0 && haystack.replace(/\D/g, '').includes(queryDigits);
-}
-
-function getInvoiceTicketBookingState(payMethod) {
-    if (payMethod === 'الدفع عند الباص') return { category: 'reserved', label: invoiceManagementText('invoiceStateReserved') };
-    if (payMethod === 'مدفوع') return { category: 'confirmed', label: invoiceManagementText('invoiceStateConfirmed') };
-    return { category: 'legacy', label: payMethod || invoiceManagementText('invoiceFilterLegacy') };
-}
-
-function getInvoiceTicketTripState(ticket) {
-    const trip = (db.trips || []).find(item => String(item.id) === String(ticket.tripId));
-    if (!trip) return { trip: null, category: 'none', label: invoiceManagementText('invoiceStateNoTrip') };
-    if (trip.status === 'غادرت الرحلة') return { trip, category: 'departed', label: invoiceManagementText('invoiceStateTraveled') };
-    if (trip.status === 'مجدولة') {
-        const date = trip.date && trip.date !== '-' ? trip.date : '—';
-        return { trip, category: 'scheduled', label: invoiceManagementText('invoiceStateTrip') + ' · ' + date };
-    }
-    const labels = currentLang === 'en' ? { 'مكتملة': 'Completed', 'ملغاة': 'Cancelled' } : {};
-    return { trip, category: 'other', label: labels[trip.status] || trip.status || invoiceManagementText('invoiceFilterOther') };
-}
-
-function getInvoiceManagementTicketRows() {
-    const rows = [];
-    const bookings = getFilteredData(db.passengers || []).slice().sort(compareInvoiceIdsDesc);
-    bookings.forEach(booking => {
-        const count = Math.max(1, parseInt(booking.passengerCount, 10) || 1);
-        const fare = Number(booking.fare) || 0;
-        const amount = booking.unitPrice !== undefined && booking.unitPrice !== null && booking.unitPrice !== '' && Number.isFinite(Number(booking.unitPrice))
-            ? Number(booking.unitPrice) : fare / count;
-        const bookingState = getInvoiceTicketBookingState(booking.payMethod);
-        const tripState = getInvoiceTicketTripState(booking);
-        const route = tripState.trip?.route || ((booking.origin || '') + ' → ' + (booking.destination || ''));
-        const tripDate = tripState.trip?.date && tripState.trip.date !== '-' ? tripState.trip.date : (booking.date || '—');
-        rows.push({ parentId: String(booking.id), ticketNo: String(booking.id), name: String(booking.name || ''), phone: String(booking.phone || ''),
-            agent: String(booking.agent || ''), amount, payMethod: String(booking.payMethod || ''), bookingState, tripState, route, tripDate, isPrimary: true });
-        (Array.isArray(booking.extraPassengers) ? booking.extraPassengers : []).forEach((extra, index) => {
-            rows.push({ parentId: String(booking.id), ticketNo: String(extra.ticketNo || (String(booking.id) + '-' + (index + 1))),
-                name: String(extra.name || ''), phone: String(extra.phone || booking.phone || ''), agent: String(booking.agent || ''),
-                amount, payMethod: String(booking.payMethod || ''), bookingState, tripState, route, tripDate, isPrimary: false });
-        });
-    });
-    return rows.sort((left, right) => compareInvoiceIdsDesc(left.ticketNo, right.ticketNo));
-}
-
-function canUpdateCargoDeliveryStatus(cargo) {
-    if (!currentUser || !cargo) return false;
-    const role = currentUser.roleCode;
-    if (role === 'owner' || role === 'general_manager') return true;
-    const branchId = getRecordBranchId(cargo);
-    const trip = (db.trips || []).find(item => String(item.id) === String(cargo.tripId));
-    const departed = Boolean(trip && trip.status === 'غادرت الرحلة');
-    if (role === 'employee') return !departed && branchId === currentUser.branchId;
-    if (role === 'branch_accountant') return departed && Boolean(cargo.tripId) && branchId === currentUser.branchId;
-    if (role === 'general_accountant') return currentUser.branchId === 'all' && departed && Boolean(cargo.tripId);
-    return false;
-}
-
-function invoicePaymentControl(type, id, currentValue) {
-    const detail = getPaymentRecordFromId(type, id);
-    const current = currentValue || detail?.value || '—';
-    if (!detail || !canUpdatePaymentForRecord(type, detail.record)) {
-        return '<span title="' + invoiceManagementText('invoiceStatusReadOnly') + '" class="inline-flex rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1 text-[10px] text-zinc-300">'
-            + escapeUserTableValue(invoicePaymentLabel(current)) + '</span>';
-    }
-    const choices = type === 'ticket' ? [...PAYMENT_TICKET_STATUSES] : [...PAYMENT_CARGO_STATUSES];
-    if (current && !choices.includes(current)) choices.unshift(current);
-    const options = choices.map(value => '<option value="' + escapeUserTableValue(value) + '" '
-        + (current === value ? 'selected' : '') + '>' + escapeUserTableValue(invoicePaymentLabel(value)) + '</option>').join('');
-    const attribute = type === 'ticket' ? 'data-ticket-payment-status' : 'data-cargo-payment-status';
-    return '<select ' + attribute + '="true" data-record-id="' + escapeUserTableValue(id) + '" aria-label="'
-        + invoiceManagementText('invoiceColPayment') + ' #' + escapeUserTableValue(id)
-        + '" class="min-w-[125px] rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-2 text-[10px] font-black text-gold outline-none focus:border-gold">'
-        + options + '</select>';
-}
-
-function switchInvoiceManagementMode(mode) {
-    invoiceManagementMode = mode === 'cargo' ? 'cargo' : 'tickets';
-    const isTickets = invoiceManagementMode === 'tickets';
-    const ticketsButton = document.getElementById('invoiceModeTickets');
-    const cargoButton = document.getElementById('invoiceModeCargo');
-    ticketsButton?.classList.toggle('gold-gradient-bg', isTickets);
-    ticketsButton?.classList.toggle('text-black', isTickets);
-    ticketsButton?.classList.toggle('text-zinc-300', !isTickets);
-    cargoButton?.classList.toggle('gold-gradient-bg', !isTickets);
-    cargoButton?.classList.toggle('text-black', !isTickets);
-    cargoButton?.classList.toggle('text-zinc-300', isTickets);
-    ticketsButton?.setAttribute('aria-pressed', String(isTickets));
-    cargoButton?.setAttribute('aria-pressed', String(!isTickets));
-    document.getElementById('invoiceTicketFilters')?.classList.toggle('hidden', !isTickets);
-    document.getElementById('invoiceCargoFilters')?.classList.toggle('hidden', isTickets);
-    renderInvoiceManagement();
-}
-
-function resetInvoiceManagementFilters() {
-    ['invoiceTicketSearch', 'invoiceCargoSearch'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-    ['invoiceBookingFilter', 'invoiceTripFilter', 'invoiceDeliveryFilter', 'invoiceCargoPaymentFilter'].forEach(id => { const el = document.getElementById(id); if (el) el.value = 'all'; });
-    renderInvoiceManagement();
-}
-
-function bindInvoiceManagementActions(body) {
-    body.onclick = event => {
-        const button = event.target.closest('button[data-invoice-action]');
-        if (!button) return;
-        const id = button.dataset.recordId;
-        switch (button.dataset.invoiceAction) {
-            case 'ticket-preview': previewTicketImage(id); break;
-            case 'ticket-edit': switchTab('passengers'); editPassenger(id); break;
-            case 'cargo-preview': previewCargoImage(id); break;
-            case 'cargo-edit': switchTab('cargo'); editCargo(id); break;
-            case 'ticket-delete': {
-                const index = db.passengers.findIndex(record => String(record.id) === String(id));
-                if (index !== -1) deleteRecord('passengers', index);
-                break;
-            }
-            case 'cargo-delete': {
-                const index = db.cargo.findIndex(record => String(record.id) === String(id));
-                if (index !== -1) deleteRecord('cargo', index);
-                break;
-            }
-        }
-    };
-    body.onchange = event => {
-        const select = event.target.closest('select[data-cargo-delivery-status]');
-        if (select) updateCargoDeliveryStatus(select.dataset.recordId, select.value, select);
-        const ticketPayment = event.target.closest('select[data-ticket-payment-status]');
-        if (ticketPayment) updateInvoicePaymentStatus('ticket', ticketPayment.dataset.recordId, ticketPayment.value, ticketPayment);
-        const cargoPayment = event.target.closest('select[data-cargo-payment-status]');
-        if (cargoPayment) updateInvoicePaymentStatus('cargo', cargoPayment.dataset.recordId, cargoPayment.value, cargoPayment);
-    };
-}
-function renderInvoiceManagement() {
-    const head = document.getElementById('invoiceManagementTableHead');
-    const body = document.getElementById('invoiceManagementTableBody');
-    const emptyBox = document.getElementById('invoiceManagementEmpty');
-    if (!head || !body || !emptyBox) return;
-
-    const isTickets = invoiceManagementMode === 'tickets';
-    const searchId = isTickets ? 'invoiceTicketSearch' : 'invoiceCargoSearch';
-    const query = normalizeInvoiceSearch(document.getElementById(searchId)?.value || '');
-    const table = document.getElementById('invoiceManagementTable');
-    const emptyTitle = document.getElementById('invoiceEmptyTitle');
-    const emptyDescription = document.getElementById('invoiceEmptyDescription');
-
-    if (isTickets) {
-        document.getElementById('invoiceResultsTitle').innerText = invoiceManagementText('invoiceResultsTitle');
-        document.getElementById('invoiceResultsHint').innerText = invoiceManagementText('invoiceResultsHint');
-        document.getElementById('invoiceStatCountLabel').innerText = invoiceManagementText('invoiceStatCountLabel');
-        document.getElementById('invoiceStatAmountLabel').innerText = invoiceManagementText('invoiceStatAmountLabel');
-        document.getElementById('invoiceStatStateLabel').innerText = invoiceManagementText('invoiceSummaryScheduled');
-        const source = getInvoiceManagementTicketRows();
-        const bookingFilter = document.getElementById('invoiceBookingFilter')?.value || 'all';
-        const tripFilter = document.getElementById('invoiceTripFilter')?.value || 'all';
-        const rows = source.filter(row => {
-            const bookingMatch = bookingFilter === 'all' || row.bookingState.category === bookingFilter;
-            const tripMatch = tripFilter === 'all' || row.tripState.category === tripFilter || (tripFilter === 'other' && row.tripState.category === 'none');
-            return bookingMatch && tripMatch && invoiceSearchMatches([row.ticketNo, row.parentId, row.agent, row.name, row.phone], query);
-        });
-        const amountTotal = rows.reduce((sum, row) => sum + row.amount, 0);
-        const scheduledCount = rows.filter(row => row.tripState.category === 'scheduled').length;
-        document.getElementById('invoiceStatCount').innerText = rows.length;
-        document.getElementById('invoiceStatAmount').innerText = formatInvoiceManagementAmount(amountTotal);
-        document.getElementById('invoiceStatState').innerText = scheduledCount;
-        document.getElementById('invoiceResultsCount').innerHTML = '<i class="fa-solid fa-list text-gold"></i> ' + rows.length;
-        head.innerHTML = '<tr>'
-            + '<th>' + invoiceManagementText('invoiceColTicketNo') + '</th>'
-            + '<th>' + invoiceManagementText('invoiceColTripDate') + '</th>'
-            + '<th>' + invoiceManagementText('invoiceColPassenger') + '</th>'
-            + '<th>' + invoiceManagementText('invoiceColPhone') + '</th>'
-            + '<th>' + invoiceManagementText('invoiceColAgent') + '</th>'
-            + '<th>' + invoiceManagementText('invoiceColAmount') + '</th>'
-            + '<th>' + invoiceManagementText('invoiceColPayment') + '</th>'
-            + '<th>' + invoiceManagementText('invoiceColBookingState') + '</th>'
-            + '<th>' + invoiceManagementText('invoiceColTripState') + '</th>'
-            + '<th>' + invoiceManagementText('invoiceColActions') + '</th></tr>';
-        body.innerHTML = '';
-        rows.forEach(row => {
-            const bookingClass = row.bookingState.category === 'confirmed'
-                ? 'bg-emerald-950 text-emerald-300 border-emerald-700/50'
-                : row.bookingState.category === 'reserved' ? 'bg-amber-950 text-amber-300 border-amber-700/50' : 'bg-zinc-800 text-zinc-300 border-zinc-700';
-            const tripClass = row.tripState.category === 'departed'
-                ? 'bg-indigo-950 text-indigo-300 border-indigo-700/50'
-                : row.tripState.category === 'scheduled' ? 'bg-sky-950 text-sky-300 border-sky-700/50' : 'bg-zinc-800 text-zinc-300 border-zinc-700';
-            const id = escapeUserTableValue(row.parentId);
-            const ticketId = escapeUserTableValue(row.ticketNo);
-            const extraHint = row.isPrimary ? '' : '<span class="mt-1 block text-[10px] text-zinc-500">' + invoiceManagementText('invoiceColTicketNo') + ' #' + id + '</span>';
-            let actions = '<button type="button" data-invoice-action="ticket-preview" data-record-id="' + ticketId
-                + '" title="' + invoiceManagementText('invoiceActionPreview') + '" aria-label="' + invoiceManagementText('invoiceActionPreview')
-                + '" class="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-300 hover:border-gold/60 hover:text-gold"><i class="fa-solid fa-eye"></i></button>'
-                + '<button type="button" data-invoice-action="ticket-edit" data-record-id="' + id
-                + '" title="' + invoiceManagementText('invoiceActionEdit') + '" aria-label="' + invoiceManagementText('invoiceActionEdit')
-                + '" class="rounded-lg border border-amber-700/50 bg-amber-950/50 px-2.5 py-1.5 text-xs text-amber-300"><i class="fa-solid fa-pen"></i></button>';
-            if (row.isPrimary && isMahmoudOrGeneralManager()) {
-                actions += '<button type="button" data-invoice-action="ticket-delete" data-record-id="' + id
-                    + '" title="' + invoiceManagementText('invoiceActionDelete') + '" aria-label="' + invoiceManagementText('invoiceActionDelete')
-                    + '" class="rounded-lg border border-red-800/60 bg-red-950/40 px-2.5 py-1.5 text-xs text-red-300"><i class="fa-solid fa-trash"></i></button>';
-            }
-            const tr = body.insertRow();
-            tr.innerHTML = '<td><strong class="font-black text-gold">#' + escapeUserTableValue(row.ticketNo) + '</strong>' + extraHint + '</td>'
-                + '<td><strong class="text-zinc-200">' + escapeUserTableValue(row.tripDate) + '</strong><span class="mt-1 block max-w-[180px] truncate text-[10px] text-zinc-500" title="' + escapeUserTableValue(row.route) + '">' + escapeUserTableValue(row.route || '—') + '</span></td>'
-                + '<td><strong>' + escapeUserTableValue(row.name || '—') + '</strong></td>'
-                + '<td class="whitespace-nowrap font-mono text-xs">' + escapeUserTableValue(row.phone || '—') + '</td>'
-                + '<td class="font-bold text-zinc-300">' + escapeUserTableValue(row.agent || '—') + '</td>'
-                + '<td class="whitespace-nowrap font-black text-emerald-400">' + formatInvoiceManagementAmount(row.amount) + '</td>'
-                + '<td>' + invoicePaymentControl('ticket', row.parentId, row.payMethod) + '</td>'
-                + '<td><span class="inline-flex whitespace-nowrap rounded-full border px-2.5 py-1 text-[10px] font-black ' + bookingClass + '">' + escapeUserTableValue(row.bookingState.label) + '</span></td>'
-                + '<td><span class="inline-flex whitespace-nowrap rounded-full border px-2.5 py-1 text-[10px] font-black ' + tripClass + '">' + escapeUserTableValue(row.tripState.label) + '</span></td>'
-                + '<td><div class="flex items-center gap-1.5">' + actions + '</div></td>';
-        });
-        emptyTitle.innerText = invoiceManagementText(source.length ? 'invoiceEmptyNoMatches' : 'invoiceEmptyTitle');
-        emptyDescription.innerText = invoiceManagementText(source.length ? 'invoiceEmptyNoMatchesDescription' : 'invoiceEmptyDescription');
-        table.classList.toggle('hidden', rows.length === 0);
-        emptyBox.classList.toggle('hidden', rows.length !== 0);
-        emptyBox.classList.toggle('flex', rows.length === 0);
-    } else {
-        document.getElementById('invoiceResultsTitle').innerText = invoiceManagementText('invoiceCargoResultsTitle');
-        document.getElementById('invoiceResultsHint').innerText = invoiceManagementText('invoiceResultsHint');
-        document.getElementById('invoiceStatCountLabel').innerText = invoiceManagementText('invoiceStatCountLabel');
-        document.getElementById('invoiceStatAmountLabel').innerText = invoiceManagementText('invoiceStatAmountLabel');
-        document.getElementById('invoiceStatStateLabel').innerText = invoiceManagementText('invoiceSummaryDelivered');
-        const source = getFilteredData(db.cargo || []).slice().sort(compareInvoiceIdsDesc);
-        const deliveryFilter = document.getElementById('invoiceDeliveryFilter')?.value || 'all';
-        const paymentFilter = document.getElementById('invoiceCargoPaymentFilter')?.value || 'all';
-        const rows = source.filter(cargo => {
-            const status = CARGO_DELIVERY_STATUSES.includes(cargo.deliveryStatus) ? cargo.deliveryStatus : 'جديد';
-            return (deliveryFilter === 'all' || status === deliveryFilter)
-                && (paymentFilter === 'all' || cargo.paymentStatus === paymentFilter)
-                && invoiceSearchMatches([cargo.id, cargo.sender, cargo.senderPhone, cargo.senderAddress, cargo.receiver, cargo.receiverPhone, cargo.receiverAddress], query);
-        });
-        const total = rows.reduce((sum, cargo) => sum + (Number(cargo.grandTotal) || 0), 0);
-        const arrived = rows.filter(cargo => ['في مكتب عدن', 'في مكتب عجمان', 'في مكتب بني ياس'].includes(cargo.deliveryStatus)).length;
-        document.getElementById('invoiceStatCount').innerText = rows.length;
-        document.getElementById('invoiceStatAmount').innerText = formatInvoiceManagementAmount(total);
-        document.getElementById('invoiceStatState').innerText = arrived;
-        document.getElementById('invoiceResultsCount').innerHTML = '<i class="fa-solid fa-list text-gold"></i> ' + rows.length;
-        head.innerHTML = '<tr>'
-            + '<th>' + invoiceManagementText('invoiceColInvoiceNo') + '</th>'
-            + '<th>' + invoiceManagementText('invoiceColReceiptDate') + '</th>'
-            + '<th>' + invoiceManagementText('invoiceColSender') + '</th>'
-            + '<th>' + invoiceManagementText('invoiceColSenderPhone') + '</th>'
-            + '<th>' + invoiceManagementText('invoiceColRecipient') + '</th>'
-            + '<th>' + invoiceManagementText('invoiceColRecipientPhone') + '</th>'
-            + '<th>' + invoiceManagementText('invoiceColArea') + '</th>'
-            + '<th>' + invoiceManagementText('invoiceColItems') + '</th>'
-            + '<th>' + invoiceManagementText('invoiceColCargoTotal') + '</th>'
-            + '<th>' + invoiceManagementText('invoiceColPayment') + '</th>'
-            + '<th>' + invoiceManagementText('invoiceColDeliveryState') + '</th>'
-            + '<th>' + invoiceManagementText('invoiceColActions') + '</th></tr>';
-        body.innerHTML = '';
-        rows.forEach(cargo => {
-            const id = escapeUserTableValue(String(cargo.id ?? ''));
-            const status = CARGO_DELIVERY_STATUSES.includes(cargo.deliveryStatus) ? cargo.deliveryStatus : 'جديد';
-            const options = CARGO_DELIVERY_STATUSES.map(value => '<option value="' + escapeUserTableValue(value) + '" '
-                + (status === value ? 'selected' : '') + '>' + escapeUserTableValue(invoiceDeliveryStatusLabel(value)) + '</option>').join('');
-            const statusControl = canUpdateCargoDeliveryStatus(cargo)
-                ? '<select data-cargo-delivery-status="true" data-record-id="' + id + '" aria-label="' + invoiceManagementText('invoiceColDeliveryState') + ' #' + id
-                    + '" class="min-w-[145px] rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-2 text-[10px] font-black text-gold outline-none focus:border-gold">' + options + '</select>'
-                : '<span title="' + invoiceManagementText('invoiceStatusReadOnly') + '" class="inline-flex rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1 text-[10px] text-zinc-300">' + escapeUserTableValue(invoiceDeliveryStatusLabel(status)) + '</span>';
-            let actions = '<button type="button" data-invoice-action="cargo-preview" data-record-id="' + id
-                + '" title="' + invoiceManagementText('invoiceActionPreview') + '" aria-label="' + invoiceManagementText('invoiceActionPreview')
-                + '" class="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-300 hover:border-gold/60 hover:text-gold"><i class="fa-solid fa-eye"></i></button>'
-                + '<button type="button" data-invoice-action="cargo-edit" data-record-id="' + id
-                + '" title="' + invoiceManagementText('invoiceActionEdit') + '" aria-label="' + invoiceManagementText('invoiceActionEdit')
-                + '" class="rounded-lg border border-amber-700/50 bg-amber-950/50 px-2.5 py-1.5 text-xs text-amber-300"><i class="fa-solid fa-pen"></i></button>';
-            if (isMahmoudOrGeneralManager()) {
-                actions += '<button type="button" data-invoice-action="cargo-delete" data-record-id="' + id
-                    + '" title="' + invoiceManagementText('invoiceActionDelete') + '" aria-label="' + invoiceManagementText('invoiceActionDelete')
-                    + '" class="rounded-lg border border-red-800/60 bg-red-950/40 px-2.5 py-1.5 text-xs text-red-300"><i class="fa-solid fa-trash"></i></button>';
-            }
-            const itemCount = Array.isArray(cargo.items) ? cargo.items.length : 0;
-            const tr = body.insertRow();
-            tr.innerHTML = '<td><strong class="font-black text-gold">#' + id + '</strong></td>'
-                + '<td class="whitespace-nowrap text-zinc-400">' + escapeUserTableValue(cargo.date || '—') + '</td>'
-                + '<td><strong class="font-bold text-zinc-100">' + escapeUserTableValue(cargo.sender || '—') + '</strong></td>'
-                + '<td class="whitespace-nowrap font-mono text-xs text-zinc-400">' + escapeUserTableValue(cargo.senderPhone || '—') + '</td>'
-                + '<td><strong>' + escapeUserTableValue(cargo.receiver || '—') + '</strong></td>'
-                + '<td class="whitespace-nowrap font-mono text-xs text-zinc-400">' + escapeUserTableValue(cargo.receiverPhone || '—') + '</td>'
-                + '<td><span class="rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1 text-[10px] text-zinc-300">' + escapeUserTableValue(cargo.receiverAddress || cargo.senderAddress || '—') + '</span></td>'
-                + '<td><span class="rounded-full bg-zinc-800 px-2.5 py-1 text-[10px] font-bold text-zinc-300">' + itemCount + '</span></td>'
-                + '<td class="whitespace-nowrap font-black text-emerald-400">' + formatInvoiceManagementAmount(cargo.grandTotal) + '</td>'
-                + '<td>' + invoicePaymentControl('cargo', cargo.id, cargo.paymentStatus) + '</td>'
-                + '<td>' + statusControl + '</td><td><div class="flex items-center gap-1.5">' + actions + '</div></td>';
-        });
-        emptyTitle.innerText = invoiceManagementText(source.length ? 'invoiceEmptyNoMatches' : 'invoiceEmptyTitle');
-        emptyDescription.innerText = invoiceManagementText(source.length ? 'invoiceEmptyNoMatchesDescription' : 'invoiceEmptyDescription');
-        table.classList.toggle('hidden', rows.length === 0);
-        emptyBox.classList.toggle('hidden', rows.length !== 0);
-        emptyBox.classList.toggle('flex', rows.length === 0);
-    }
-    bindInvoiceManagementActions(body);
-}
-
-async function updateCargoDeliveryStatus(id, status, control = null) {
-    if (!CARGO_DELIVERY_STATUSES.includes(status)) return;
-    const cargo = (db.cargo || []).find(item => String(item.id) === String(id));
-    if (!cargo) return;
-    const previousStatus = cargo.deliveryStatus;
-    if (previousStatus === status) return;
-    if (!canUpdateCargoDeliveryStatus(cargo)) {
-        alert(invoiceManagementText('invoiceStatusReadOnly'));
-        renderInvoiceManagement();
-        return;
-    }
-
-    const branchId = getRecordBranchId(cargo);
-    if (!branchId || !rtdb) {
-        showCloudError(invoiceManagementText('invoiceStatusFailed'));
-        renderInvoiceManagement();
-        return;
-    }
-
-    if (control) control.disabled = true;
-    document.getElementById('invoiceResultsHint').innerText = invoiceManagementText('invoiceStatusSaving');
-    try {
-        await update(ref(rtdb, 'branches/' + branchId + '/operations/cargo/' + encodeRecordKey(cargo.id)), {
-            deliveryStatus: status
-        });
-        const latestCargo = (db.cargo || []).find(item => String(item.id) === String(id));
-        if (latestCargo && (latestCargo.deliveryStatus === previousStatus
-            || !CARGO_DELIVERY_STATUSES.includes(latestCargo.deliveryStatus))) {
-            latestCargo.deliveryStatus = status;
-        }
-        if (currentTab === 'invoice-management') {
-            renderInvoiceManagement();
-            document.getElementById('invoiceResultsHint').innerText = invoiceManagementText('invoiceStatusSaved');
-        }
-    } catch (error) {
-        const latestCargo = (db.cargo || []).find(item => String(item.id) === String(id));
-        if (latestCargo && latestCargo.deliveryStatus === status) {
-            if (previousStatus === undefined) delete latestCargo.deliveryStatus;
-            else latestCargo.deliveryStatus = previousStatus;
-        }
-        if (currentTab === 'invoice-management') renderInvoiceManagement();
-        reportFirebaseSyncError(invoiceManagementText('invoiceStatusFailed'), error);
-    }
-}
-
-async function updateInvoicePaymentStatus(type, id, status, control = null) {
-    const detail = getPaymentRecordFromId(type, id);
-    if (!detail) return;
-    const previous = detail.value;
-    if (previous === status) return;
-    if (!canUpdatePaymentForRecord(type, detail.record)) {
-        alert('لا تملك صلاحية تعديل حالة السداد لهذا السجل.');
-        if (currentTab === 'invoice-management') renderInvoiceManagement();
-        return;
-    }
-    if (control) control.disabled = true;
-    try {
-        await persistPaymentStatus(type, id, status);
-        if (currentTab === 'invoice-management') renderInvoiceManagement();
-        else refreshUI();
-    } catch (error) {
-        if (control?.isConnected) control.value = previous;
-        alert(error.message || 'تعذرت مزامنة حالة السداد مع Firebase.');
-        reportFirebaseSyncError('تعذر مزامنة حالة السداد مع Firebase.', error);
-    } finally {
-        if (control?.isConnected) control.disabled = false;
-    }
 }
 
 function renderDashboardData() {
@@ -2056,7 +1217,6 @@ function handleSaveEmployee(e) {
     if (!canManageBranchStaff()) { alert('إضافة وتعديل الموظفين متاح لمديري الفروع والمدير العام والمالك فقط.'); return; }
     if (!db.employees) db.employees = [];
     const editId = document.getElementById('empEditId').value;
-    if (!editId && !requireBusinessDayOpenForNewRecord()) return;
     const name = document.getElementById('empName').value.trim();
     const roleType = document.getElementById('empRoleType').value;
     const baseRate = parseFloat(document.getElementById('empBaseRate').value) || 0;
@@ -2152,7 +1312,6 @@ function populateAdvanceEmployeesDropdown() {
 function handleSaveAdvance(e) {
     e.preventDefault();
     if (!canModifyFinancialsOrAccounts()) { alert('غير مصرح لك بإصدار السلف!'); return; }
-    if (!requireBusinessDayOpenForNewRecord()) return;
     const empId = document.getElementById('advEmpSelect').value;
     const amount = parseFloat(document.getElementById('advAmount').value) || 0;
     const date = document.getElementById('advDate').value || new Date().toISOString().split('T')[0];
@@ -2212,7 +1371,6 @@ function handleCashReceiptForEmployee(empId) {
     if (!confirm(`تأكيد استلام نقدي:\nسيتم تسجيل سند صرف رسمي بقيمة (${netPayable} AED) باسم (${emp.name}) وتصفير رصيد المستحقات والسلفيات. هل تريد المتابعة؟`)) {
         return;
     }
-    if (!requireBusinessDayOpenForNewRecord()) return;
 
     const nowStr = getFormattedDateTime();
     const todayStr = new Date().toISOString().split('T')[0];
@@ -2334,7 +1492,6 @@ function handleSaveDriverAccount(e) {
     e.preventDefault();
     if (!canModifyFinancialsOrAccounts()) { alert('عذراً، التعديل في الحسابات مسموح فقط لمحمود، المدير العام، أو المحاسب!'); return; }
     const editId = document.getElementById('driverEditId').value;
-    if (!editId && !requireBusinessDayOpenForNewRecord()) return;
     const nowStr = getFormattedDateTime();
     const author = getCurrentUserName();
 
@@ -2577,7 +1734,6 @@ function handleSaveBus(e) {
     e.preventDefault();
     if (!db.buses) db.buses = [];
     const editId = document.getElementById('busEditId').value;
-    if (!editId && !requireBusinessDayOpenForNewRecord()) return;
     const plateNo = document.getElementById('busPlateNo').value.trim();
     const color = document.getElementById('busColor').value.trim();
     const driverSelect = document.getElementById('busDriverSelect');
@@ -2763,7 +1919,6 @@ function handleSaveTrip(e) {
         return;
     }
     const editId = document.getElementById('tripEditId').value;
-    if (!editId && !requireBusinessDayOpenForNewRecord()) return;
     const tripDate = document.getElementById('tripDate').value;
     const tripRoute = document.getElementById('tripRoute').value;
     const tripBusId = document.getElementById('tripBusSelect') ? document.getElementById('tripBusSelect').value : '';
@@ -2972,27 +2127,6 @@ function openManifestForTrip(tripDate) {
     document.getElementById('manifestModal').classList.remove('hidden');
 }
 
-function selectPaymentMethod(type, checkbox) {
-    const prefix = type === 'cargo' ? 'cargo' : 'pass';
-    document.querySelectorAll(`.${prefix}-payment-choice`).forEach((choice) => {
-        if (choice !== checkbox) choice.checked = false;
-    });
-    document.getElementById(`${prefix}PaymentMethod`).value = checkbox.checked ? checkbox.value : '';
-}
-
-function setPaymentMethodSelection(type, value) {
-    const prefix = type === 'cargo' ? 'cargo' : 'pass';
-    document.querySelectorAll(`.${prefix}-payment-choice`).forEach((choice) => {
-        choice.checked = choice.value === value;
-    });
-    document.getElementById(`${prefix}PaymentMethod`).value =
-        ['كاش', 'فيزا', 'تحويل بنكي'].includes(value) ? value : '';
-}
-
-function isValidPaymentMethod(value) {
-    return ['', 'كاش', 'فيزا', 'تحويل بنكي'].includes(value);
-}
-
 function deleteTrip(idx) {
     if (!isMahmoudOrGeneralManager()) {
         alert('عذراً، حذف الرحلة متاح فقط للمستخدم محمود وللمدير العام!');
@@ -3126,88 +2260,6 @@ function exportMultiPagePDF(elementId, fileNamePrefix) {
     });
 }
 
-async function exportManifestPDF(elementId, fileNamePrefix) {
-    const source = document.getElementById(elementId);
-    const sourceTable = source?.querySelector('table');
-    if (!source || !sourceTable) return;
-    const sourceBody = sourceTable.tBodies[0];
-    const rows = Array.from(sourceBody?.rows || []);
-    const sourceContainer = sourceTable.parentElement === source ? sourceTable : sourceTable.parentElement;
-    const headingBlocks = Array.from(source.children).filter(child => child !== sourceContainer);
-    const pageWidth = 1080;
-    const pageHeight = 750;
-    const staging = document.createElement('div');
-    staging.style.cssText = 'position:fixed;left:0;top:0;z-index:-1;pointer-events:none;width:' + pageWidth + 'px;direction:' + (source.getAttribute('dir') || document.documentElement.dir || 'rtl') + ';';
-    document.body.appendChild(staging);
-    source.classList.add('capturing-hide-executor');
-
-    const createPage = () => {
-        const page = document.createElement('div');
-        page.className = source.className;
-        page.style.cssText = `box-sizing:border-box;width:${pageWidth}px;padding:20px;background:#fff;color:#0f172a;font-family:Cairo,Tajawal,Arial,sans-serif;direction:${source.getAttribute('dir') || document.documentElement.dir || 'rtl'};text-align:${source.style.textAlign || 'right'};`;
-        headingBlocks.forEach(block => page.appendChild(block.cloneNode(true)));
-
-        const table = sourceTable.cloneNode(false);
-        table.style.width = '100%';
-        table.style.tableLayout = 'fixed';
-        table.style.borderCollapse = 'collapse';
-        table.style.fontSize = '10px';
-        const head = sourceTable.tHead?.cloneNode(true);
-        if (head) table.appendChild(head);
-        const body = document.createElement('tbody');
-        table.appendChild(body);
-        if (sourceTable.tFoot) table.appendChild(sourceTable.tFoot.cloneNode(true));
-
-        if (sourceContainer === sourceTable) {
-            page.appendChild(table);
-        } else {
-            const container = sourceContainer.cloneNode(false);
-            container.classList.remove('overflow-x-auto');
-            container.style.cssText = 'width:100%;overflow:visible;';
-            container.appendChild(table);
-            page.appendChild(container);
-        }
-        staging.appendChild(page);
-        return { page, body };
-    };
-
-    const pages = [];
-    let current = createPage();
-    try {
-        for (const row of rows) {
-            const copy = row.cloneNode(true);
-            current.body.appendChild(copy);
-            if (current.page.getBoundingClientRect().height > pageHeight && current.body.rows.length > 1) {
-                current.body.removeChild(copy);
-                pages.push(current.page);
-                current = createPage();
-                current.body.appendChild(copy);
-            }
-        }
-        pages.push(current.page);
-
-        const pdf = new jsPDF('l', 'mm', 'a4');
-        const pdfWidth = pdf.internal.pageSize.getWidth();
-        const pdfHeight = pdf.internal.pageSize.getHeight();
-        const margin = 6;
-        for (let index = 0; index < pages.length; index += 1) {
-            const page = pages[index];
-            page.style.height = `${pageHeight}px`;
-            page.style.overflow = 'hidden';
-            const canvas = await html2canvas(page, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
-            if (index > 0) pdf.addPage('a4', 'landscape');
-            pdf.addImage(canvas.toDataURL('image/jpeg', 0.96), 'JPEG', margin, margin, pdfWidth - margin * 2, pdfHeight - margin * 2);
-        }
-        pdf.save(`${fileNamePrefix}${Date.now()}.pdf`);
-    } catch (error) {
-        console.error('Manifest PDF export failed:', error);
-        alert('تعذر إنشاء ملف PDF للمانيفستو. أعد المحاولة بعد تحديث الصفحة.');
-    } finally {
-        source.classList.remove('capturing-hide-executor');
-        staging.remove();
-    }
-}
-
 // ================= التذاكر والركاب =================
 function updateReportingTimeAutomatically() {
     const origin = document.getElementById('passOrigin').value;
@@ -3270,7 +2322,6 @@ function onPassengerCountChanged() {
 function handleSavePassenger(e) {
     e.preventDefault();
     const editId = document.getElementById('passEditId').value;
-    if (!editId && !requireBusinessDayOpenForNewRecord()) return;
     const tktId = document.getElementById('passTicketNo').value.trim();
     const tripId = document.getElementById('passTripSelect').value;
     const nowStr = getFormattedDateTime();
@@ -3322,13 +2373,7 @@ function handleSavePassenger(e) {
     const phone = document.getElementById('passPhone').value;
     const passport = document.getElementById('passPassport').value;
     const payMethod = document.getElementById('passPayMethod').value;
-    const paymentMethod = document.getElementById('passPaymentMethod').value;
     const notes = document.getElementById('passNotes').value.trim();
-
-    if (!isValidPaymentMethod(paymentMethod) || !paymentMethod) {
-        alert('يرجى اختيار قناة الدفع: كاش أو فيزا أو تحويل بنكي!');
-        return;
-    }
 
     if (editId) {
         const idx = db.passengers.findIndex(p => String(p.id) === String(editId));
@@ -3352,7 +2397,6 @@ function handleSavePassenger(e) {
             oldObj.reportingTime = repTime;
             oldObj.fare = fare;
             oldObj.payMethod = payMethod;
-            oldObj.paymentMethod = paymentMethod;
             oldObj.notes = notes;
             if (!oldObj.auditLog) oldObj.auditLog = [{ action: 'إنشاء التذكرة', user: oldObj.createdBy || author, time: oldObj.createdAt || nowStr }];
             oldObj.auditLog.push({ action: 'تعديل التذكرة', user: author, time: nowStr });
@@ -3362,6 +2406,7 @@ function handleSavePassenger(e) {
         resetPassengerForm();
         refreshUI();
         previewTicketImage(tktId);
+        setTimeout(() => { downloadCapturedImage('ticketCaptureArea', getTicketFileName()); }, 600);
     } else {
         const newPassenger = {
             id: tktId,
@@ -3378,7 +2423,6 @@ function handleSavePassenger(e) {
             reportingTime: repTime,
             fare: fare,
             payMethod: payMethod,
-            paymentMethod: paymentMethod,
             notes: notes,
             branch: currentUser.branch || 'فرع عجمان',
             createdBy: author,
@@ -3391,6 +2435,7 @@ function handleSavePassenger(e) {
         resetPassengerForm();
         refreshUI();
         previewTicketImage(tktId);
+        setTimeout(() => { downloadCapturedImage('ticketCaptureArea', getTicketFileName()); }, 600);
     }
 }
 
@@ -3438,9 +2483,7 @@ function editPassenger(id) {
     document.getElementById('passPassport').value = p.passport;
     document.getElementById('passOrigin').value = p.origin;
     document.getElementById('passDestination').value = p.destination;
-    ensurePassengerPaymentOption(p.payMethod);
     document.getElementById('passPayMethod').value = p.payMethod;
-    setPaymentMethodSelection('pass', p.paymentMethod);
     document.getElementById('passReportingTime').value = p.reportingTime;
     document.getElementById('passNotes').value = p.notes || '';
 
@@ -3454,27 +2497,8 @@ function editPassenger(id) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function ensurePassengerPaymentOption(value) {
-    const select = document.getElementById('passPayMethod');
-    if (!select || !value) return;
-    if (Array.from(select.options).some(option => option.value === value)) return;
-    const option = document.createElement('option');
-    option.value = value;
-    option.dataset.legacy = 'true';
-    option.textContent = value + ' (' + invoiceManagementText('invoiceLegacyLabel') + ')';
-    select.appendChild(option);
-}
-
-function clearLegacyPassengerPaymentOptions() {
-    const select = document.getElementById('passPayMethod');
-    if (!select) return;
-    Array.from(select.options).filter(option => option.dataset.legacy === 'true').forEach(option => option.remove());
-}
-
 function resetPassengerForm() {
-    clearLegacyPassengerPaymentOptions();
     document.getElementById('passengerForm').reset();
-    setPaymentMethodSelection('pass', '');
     document.getElementById('passEditId').value = '';
     document.getElementById('passDate').value = new Date().toISOString().split('T')[0];
     document.getElementById('passManualTotal').value = 350;
@@ -3488,38 +2512,8 @@ function resetPassengerForm() {
     calculateNextSequenceNumbers();
 }
 
-function getTicketRecordById(id) {
-    const ticketId = String(id);
-    const primary = (db.passengers || []).find(item => String(item.id) === ticketId);
-    if (primary) return primary;
-    for (const booking of db.passengers || []) {
-        const extras = Array.isArray(booking.extraPassengers) ? booking.extraPassengers : [];
-        const index = extras.findIndex((extra, extraIndex) =>
-            String(extra.ticketNo || (String(booking.id) + '-' + (extraIndex + 1))) === ticketId
-        );
-        if (index === -1) continue;
-        const extra = extras[index];
-        const count = Math.max(1, parseInt(booking.passengerCount, 10) || 1);
-        const fare = booking.unitPrice !== undefined && booking.unitPrice !== null && booking.unitPrice !== ''
-            && Number.isFinite(Number(booking.unitPrice))
-            ? Number(booking.unitPrice)
-            : (Number(booking.fare) || 0) / count;
-        return {
-            ...booking,
-            id: ticketId,
-            name: extra.name || booking.name,
-            phone: extra.phone || booking.phone,
-            passport: extra.passport || booking.passport,
-            fare,
-            passengerCount: 1,
-            extraPassengers: []
-        };
-    }
-    return null;
-}
-
 function previewTicketImage(id) {
-    const tkt = getTicketRecordById(id);
+    const tkt = db.passengers.find(x => String(x.id) === String(id));
     if (!tkt) return;
     currentPreviewTicket = tkt;
     document.getElementById('imgTicketCode').innerText = `#${tkt.id}`;
@@ -3600,7 +2594,6 @@ function renderPassengerManifestTable() {
                     <td class="border border-slate-300 p-2">${p.origin} ➔ ${p.destination}</td>
                     <td class="border border-slate-300 p-2 font-bold man-price-col">${p.fare} AED</td>
                     <td class="border border-slate-300 p-2 font-bold">${p.payMethod}</td>
-                    <td class="border border-slate-300 p-2 font-bold">${p.paymentMethod || '-'}</td>
                 `;
 
         // صفوف مستقلة للركاب الإضافيين في المانفيستو برقم تذكرة مستقل
@@ -3617,7 +2610,6 @@ function renderPassengerManifestTable() {
                             <td class="border border-slate-300 p-2 bg-slate-50">${p.origin} ➔ ${p.destination}</td>
                             <td class="border border-slate-300 p-2 text-xs text-slate-500 man-price-col bg-slate-50">مشمول بتذكرة #${p.id}</td>
                             <td class="border border-slate-300 p-2 font-bold bg-slate-50">${p.payMethod}</td>
-                            <td class="border border-slate-300 p-2 font-bold bg-slate-50">${p.paymentMethod || '-'}</td>
                         `;
             });
         }
@@ -3793,7 +2785,6 @@ function calculateCargoTotal() {
 function handleSaveCargo(e) {
     e.preventDefault();
     const editId = document.getElementById('cargoEditId').value;
-    if (!editId && !requireBusinessDayOpenForNewRecord()) return;
     const cId = document.getElementById('cargoInvNo').value.trim();
     const nowStr = getFormattedDateTime();
     const author = getCurrentUserName();
@@ -3817,13 +2808,7 @@ function handleSaveCargo(e) {
     const rPhone = document.getElementById('cargoReceiverPhone').value;
     const rAddr = document.getElementById('cargoReceiverAddress').value;
     const payStatus = document.getElementById('cargoPaymentStatus').value;
-    const paymentMethod = document.getElementById('cargoPaymentMethod').value;
     const notes = document.getElementById('cargoNotes').value.trim();
-
-    if (!isValidPaymentMethod(paymentMethod) || !paymentMethod) {
-        alert('يرجى اختيار قناة الدفع: كاش أو فيزا أو تحويل بنكي!');
-        return;
-    }
 
     if (tripId) {
         const selectedTrip = (db.trips || []).find(t => String(t.id) === String(tripId));
@@ -3858,9 +2843,7 @@ function handleSaveCargo(e) {
             oldObj.receiverAddress = rAddr;
             oldObj.items = items;
             oldObj.grandTotal = grandTotal;
-            oldObj.deliveryStatus = CARGO_DELIVERY_STATUSES.includes(oldObj.deliveryStatus) ? oldObj.deliveryStatus : 'جديد';
             oldObj.paymentStatus = payStatus;
-            oldObj.paymentMethod = paymentMethod;
             oldObj.notes = notes;
             oldObj.photos = [...currentCargoAttachments];
             if (!oldObj.auditLog) oldObj.auditLog = [{ action: 'إنشاء الفاتورة', user: oldObj.createdBy || author, time: oldObj.createdAt || nowStr }];
@@ -3871,6 +2854,7 @@ function handleSaveCargo(e) {
         resetCargoForm();
         refreshUI();
         previewCargoImage(cId);
+        setTimeout(() => { downloadCapturedImage('cargoCaptureArea', getCargoFileName()); }, 600);
     } else {
         const newCargo = {
             id: cId,
@@ -3885,8 +2869,6 @@ function handleSaveCargo(e) {
             items: items,
             grandTotal: grandTotal,
             paymentStatus: payStatus,
-            paymentMethod: paymentMethod,
-            deliveryStatus: 'جديد',
             notes: notes,
             photos: [...currentCargoAttachments],
             branch: currentUser.branch || 'فرع عجمان',
@@ -3900,6 +2882,7 @@ function handleSaveCargo(e) {
         resetCargoForm();
         refreshUI();
         previewCargoImage(cId);
+        setTimeout(() => { downloadCapturedImage('cargoCaptureArea', getCargoFileName()); }, 600);
     }
 }
 
@@ -3927,7 +2910,6 @@ function editCargo(id) {
     document.getElementById('cargoReceiverPhone').value = c.receiverPhone;
     document.getElementById('cargoReceiverAddress').value = c.receiverAddress;
     document.getElementById('cargoPaymentStatus').value = c.paymentStatus;
-    setPaymentMethodSelection('cargo', c.paymentMethod);
     document.getElementById('cargoNotes').value = c.notes || '';
     currentCargoAttachments = Array.isArray(c.photos) ? [...c.photos] : [];
     renderCargoFormImagesPreview();
@@ -3951,7 +2933,6 @@ function editCargo(id) {
 
 function resetCargoForm() {
     document.getElementById('cargoForm').reset();
-    setPaymentMethodSelection('cargo', '');
     document.getElementById('cargoEditId').value = '';
     document.getElementById('cargoNotes').value = '';
     document.getElementById('cargoItemsRowsContainer').innerHTML = '';
@@ -3970,14 +2951,6 @@ function previewCargoImage(id) {
     if (!cargo) return;
     currentPreviewCargo = cargo;
     document.getElementById('imgCargoCode').innerText = `#${cargo.id}`;
-    try {
-        if (typeof JsBarcode !== 'undefined') {
-            JsBarcode('#cargoBarcode', `WB-CARGO-${cargo.id}`, {
-                format: 'CODE128', lineColor: '#0f172a', width: 1.6, height: 30,
-                displayValue: false, margin: 0
-            });
-        }
-    } catch (error) { console.warn('Cargo barcode error:', error); }
     document.getElementById('imgCargoSenderName').innerText = cargo.sender;
     document.getElementById('imgCargoSenderPhone').innerText = cargo.senderPhone;
     document.getElementById('imgCargoSenderAddress').innerText = cargo.senderAddress || '-';
@@ -4046,7 +3019,6 @@ function renderCargoManifestTable() {
                     <td class="border border-slate-300 p-2 text-xs">${itemsDesc}</td>
                     <td class="border border-slate-300 p-2 font-bold text-amber-700 cargo-price-col">${c.grandTotal} AED</td>
                     <td class="border border-slate-300 p-2 font-bold">${c.paymentStatus}</td>
-                    <td class="border border-slate-300 p-2 font-bold">${c.paymentMethod || '-'}</td>
                 `;
     });
 
@@ -4223,7 +3195,6 @@ function parseOmanEvisaText(fullText) {
 }
 
 async function processTransitPdfFileList(fileList) {
-    if (!requireBusinessDayOpenForNewRecord()) return;
     if (!db.transitVisas) db.transitVisas = [];
     const progressBox = document.getElementById('transitPdfProgress');
     const progressText = document.getElementById('transitPdfProgressText');
@@ -4313,7 +3284,6 @@ async function processTransitPdfFileList(fileList) {
 }
 
 function loadSampleTransitVisas() {
-    if (!requireBusinessDayOpenForNewRecord()) return;
     if (!db.transitVisas) db.transitVisas = [];
     const nowStr = getFormattedDateTime();
     const author = getCurrentUserName();
@@ -4391,7 +3361,6 @@ function handleSaveTransit(e) {
     e.preventDefault();
     if (!db.transitVisas) db.transitVisas = [];
     const editId = document.getElementById('transitEditId').value;
-    if (!editId && !requireBusinessDayOpenForNewRecord()) return;
     const invNo = document.getElementById('transitInvNo').value.trim();
     const agent = document.getElementById('transitAgent').value.trim();
     const name = document.getElementById('transitName').value.trim();
@@ -4785,7 +3754,6 @@ function exportTransitExcel() {
 function handleSaveVoucher(e) {
     e.preventDefault();
     if (!canModifyFinancialsOrAccounts()) { alert('غير مصرح لك بالتعديل في الحسابات!'); return; }
-    if (!requireBusinessDayOpenForNewRecord()) return;
     const v = {
         id: Date.now().toString(),
         type: document.getElementById('vType').value,
@@ -4826,7 +3794,6 @@ function renderVouchersTable() {
 function handleSaveDebtInvoice(e) {
     e.preventDefault();
     if (!canModifyFinancialsOrAccounts()) { alert('غير مصرح لك بالتعديل في الحسابات!'); return; }
-    if (!requireBusinessDayOpenForNewRecord()) return;
     const subTotal = parseFloat(document.getElementById('debtInvSubTotal').value) || 0;
     const paid = parseFloat(document.getElementById('debtInvPaidAmount').value) || 0;
     const rem = parseFloat(document.getElementById('debtInvNetTotal').value) || (subTotal - paid);
@@ -5516,7 +4483,6 @@ function handleGlobalSearch() {
                     <td><strong>${p.fare} AED</strong></td>
                     <td class="text-xs text-zinc-300 max-w-[160px] truncate" title="${p.notes || ''}">${p.notes || '-'}</td>
                     <td><span class="bg-amber-950 text-amber-300 px-2 py-0.5 rounded text-xs font-bold">${p.payMethod}</span></td>
-                    <td><span class="bg-sky-950 text-sky-300 px-2 py-0.5 rounded text-xs font-bold">${p.paymentMethod || '-'}</span></td>
                     <td><span class="bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded text-xs">${p.branch || 'فرع عجمان'}</span></td>
                     <td class="space-x-1 space-x-reverse">
                         <button onclick="previewTicketImage('${p.id}')" class="bg-red-600 text-white px-2 py-1 rounded text-xs font-bold"><i class="fa-solid fa-file-pdf"></i> PDF</button>
@@ -5552,7 +4518,6 @@ function handleGlobalSearch() {
                     <td class="text-emerald-400 font-bold">${c.grandTotal} AED</td>
                     <td class="text-xs text-zinc-300 max-w-[160px] truncate" title="${c.notes || ''}">${c.notes || '-'}</td>
                     <td><span class="bg-indigo-950 text-indigo-300 px-2 py-0.5 rounded text-xs">${c.paymentStatus}</span></td>
-                    <td><span class="bg-sky-950 text-sky-300 px-2 py-0.5 rounded text-xs font-bold">${c.paymentMethod || '-'}</span></td>
                     <td><span class="bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded text-xs">${c.branch || 'فرع عجمان'}</span></td>
                     <td class="space-x-1 space-x-reverse">
                         <button onclick="previewCargoImage('${c.id}')" class="bg-red-600 text-white px-2 py-1 rounded text-xs font-bold"><i class="fa-solid fa-file-pdf"></i> PDF</button>
@@ -5607,10 +4572,8 @@ function importBackupJSON(e) {
         alert('عذراً، استرجاع النسخ الاحتياطية مخصص لمحمود والمدير العام فقط!');
         return;
     }
-    if (!requireBusinessDaysOpen(getReadableBranchIds())) return;
     const reader = new FileReader();
     reader.onload = ev => {
-        if (!requireBusinessDaysOpen(getReadableBranchIds())) return;
         db = JSON.parse(ev.target.result);
         validateAndRepairDB();
         saveDB(true);
@@ -5688,7 +4651,6 @@ async function importBackupPDF(e) {
         alert('عذراً، استعادة النسخة الاحتياطية مخصصة لمحمود والمدير العام فقط!');
         return;
     }
-    if (!requireBusinessDaysOpen(getReadableBranchIds())) return;
     const file = e.target.files[0];
     if (!file) return;
 
@@ -5703,7 +4665,6 @@ async function importBackupPDF(e) {
             const parsedDB = JSON.parse(jsonStr);
 
             if (parsedDB && parsedDB.passengers) {
-                if (!requireBusinessDaysOpen(getReadableBranchIds())) return;
                 db = parsedDB;
                 validateAndRepairDB();
                 saveDB(true);
@@ -5732,7 +4693,7 @@ Object.assign(window, {
     openTripDetailsModal, switchTripDetailsBranch, updateTripTicketPaymentFromFinance, updateTripCargoPaymentFromFinance, openAddTicketForDepartedTrip, openAddCargoForDepartedTrip,
     handleSaveDriverAccount, editDriverAccount, resetDriverForm, deleteDriverAccount, previewDriverAccount, calculateDriverNet,
     onEmpRoleTypeChange, handleSaveEmployee, editEmployee, resetEmployeeForm, deleteEmployee, handleSaveAdvance, handleCashReceiptForEmployee,
-    handleSavePassenger, editPassenger, resetPassengerForm, onPassengerCountChanged, updateReportingTimeAutomatically, selectPaymentMethod,
+    handleSavePassenger, editPassenger, resetPassengerForm, onPassengerCountChanged, updateReportingTimeAutomatically,
     handleSaveCargo, editCargo, resetCargoForm, addCargoItemRow, calculateCargoTotal,
     handleCargoImagesSelect, removeCargoAttachment, renderCargoFormImagesPreview, viewCargoPhotos,
     toggleManualTransitForm, handleTransitDragOver, handleTransitDragLeave, handleTransitDrop, handleTransitPdfFiles,
@@ -5742,14 +4703,12 @@ Object.assign(window, {
     handleSaveVoucher, handleSaveDebtInvoice,
     handleSaveUser, editUser, deleteUser, toggleUserActive, resetUserForm,
     previewTicketImage, previewCargoImage, previewDebtInvoice, openManifestModal, openCargoManifestModal,
-    openBarcodeScanner, closeBarcodeScanner, closePaymentUpdateRoute, savePaymentUpdateFromBarcode, openNewBusinessDay,
     renderPassengerManifestTable, renderCargoManifestTable, printManifestPassenger, printManifestCargo,
     printDocumentA5, printDocumentLandscape,
-    downloadCapturedImage, exportToPDF, exportMultiPagePDF, exportManifestPDF, closeModal, handleGlobalSearch, resetGlobalSearch,
+    downloadCapturedImage, exportToPDF, exportMultiPagePDF, closeModal, handleGlobalSearch, resetGlobalSearch,
     deleteRecord, exportExcel, exportBackupJSON, importBackupJSON, exportSystemBackupPDF, importBackupPDF,
     sendTicketViaWhatsApp, sendCargoViaWhatsApp, downloadTicketImageWithWhatsAppPrompt, downloadCargoImageWithWhatsAppPrompt,
     toggleDeviceLayoutMode, toggleSidebar, refreshUI, renderDailyCashClosingReport, exportDailyClosingPDF,
-    renderInvoiceManagement, switchInvoiceManagementMode, resetInvoiceManagementFilters, updateCargoDeliveryStatus, updateInvoicePaymentStatus,
     printThermalReceipt, sendTripReminderWhatsApp, sendCargoReceiverWhatsApp,
     getTicketFileName, getCargoFileName, getDebtFileName
 });

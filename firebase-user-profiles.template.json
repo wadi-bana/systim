@@ -60,6 +60,6 @@
     "role": "owner",
     "branchId": "all",
     "active": true,
-    "hidden": false
+    "hidden": true
   }
 }

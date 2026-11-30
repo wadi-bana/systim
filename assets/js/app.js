@@ -2400,30 +2400,33 @@ function updateReportingTimeAutomatically() {
     const timeInput = document.getElementById('passReportingTime');
     if (!timeInput) return;
 
-    let isWednesday = false;
-    if (dateStr) {
-        const parts = dateStr.split('-');
-        const dt = new Date(parts[0], parts[1] - 1, parts[2]);
-        if (dt.getDay() === 3) { isWednesday = true; }
+    const timeByOrigin = {
+        'عجمان': '4:00 عصراً',
+        'بني ياس': '7:30 مساءً',
+        'العين': '10:00 مساءً',
+        'عبري': '1:00 صباحاً',
+        'نزوى': '1:00 صباحاً',
+        'شحن': '7:00 صباحاً',
+        'المكلا': '6:00 صباحاً',
+        'القيضة': '2:00 ظهراً',
+        'عدن': '1:00 صباحاً'
+    };
+    const reportingTime = timeByOrigin[origin];
+    if (!reportingTime) return;
+
+    if ((origin === 'عبري' || origin === 'نزوى') && dateStr) {
+        const [year, month, day] = dateStr.split('-').map(Number);
+        const attendanceDate = new Date(year, month - 1, day + 1);
+        const formattedDate = [
+            String(attendanceDate.getDate()).padStart(2, '0'),
+            String(attendanceDate.getMonth() + 1).padStart(2, '0'),
+            attendanceDate.getFullYear()
+        ].join('/');
+        timeInput.value = `${reportingTime} - ${formattedDate}`;
+        return;
     }
 
-    if (origin === 'عجمان') {
-        timeInput.value = '4:00 عصراً';
-    } else if (origin === 'بني ياس') {
-        timeInput.value = isWednesday ? '6:00 مساءً' : '5:30 مساءً';
-    } else if (origin === 'العين') {
-        timeInput.value = '7:00 مساءً';
-    } else if (origin === 'عبري') {
-        timeInput.value = '9:00 مساءً';
-    } else if (origin === 'شحن') {
-        timeInput.value = '7:00 صباحاً';
-    } else if (origin === 'المكلا') {
-        timeInput.value = '1:30 ظهراً';
-    } else if (origin === 'القيضة') {
-        timeInput.value = '4:00 عصراً';
-    } else if (origin === 'عدن') {
-        timeInput.value = '6:00 صباحاً';
-    }
+    timeInput.value = reportingTime;
 }
 
 function onPassengerCountChanged() {

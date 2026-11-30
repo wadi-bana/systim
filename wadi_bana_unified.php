@@ -845,6 +845,7 @@ header('Content-Type: text/html; charset=utf-8');
                         <option value="بني ياس">بني ياس</option>
                         <option value="العين">العين</option>
                         <option value="عبري">عبري</option>
+                        <option value="نزوى">نزوى</option>
                         <option value="شحن">شحن</option>
                         <option value="المكلا">المكلا</option>
                         <option value="القيضة">القيضة</option>
@@ -3382,27 +3383,35 @@ header('Content-Type: text/html; charset=utf-8');
             const origin = document.getElementById('passOrigin').value;
             const dateInput = document.getElementById('passDate').value;
             const timeField = document.getElementById('passReportingTime');
-            if(!timeField) return;
+            if (!timeField) return;
 
-            if (!dateInput) {
-                if (origin === 'عجمان') timeField.value = '4:00 عصراً';
-                else if (origin === 'بني ياس') timeField.value = '7:30 مساءً';
-                else if (origin === 'العين') timeField.value = '10:00 ليلا';
-                else if (origin === 'عبري') timeField.value = 'اليوم التالي 1:00 صباحاً';
-                else timeField.value = '4:00 عصراً';
+            const timeByOrigin = {
+                'عجمان': '4:00 عصراً',
+                'بني ياس': '7:30 مساءً',
+                'العين': '10:00 مساءً',
+                'عبري': '1:00 صباحاً',
+                'نزوى': '1:00 صباحاً',
+                'شحن': '7:00 صباحاً',
+                'المكلا': '6:00 صباحاً',
+                'القيضة': '2:00 ظهراً',
+                'عدن': '1:00 صباحاً'
+            };
+            const reportingTime = timeByOrigin[origin];
+            if (!reportingTime) return;
+
+            if ((origin === 'عبري' || origin === 'نزوى') && dateInput) {
+                const [year, month, day] = dateInput.split('-').map(Number);
+                const attendanceDate = new Date(year, month - 1, day + 1);
+                const formattedDate = [
+                    String(attendanceDate.getDate()).padStart(2, '0'),
+                    String(attendanceDate.getMonth() + 1).padStart(2, '0'),
+                    attendanceDate.getFullYear()
+                ].join('/');
+                timeField.value = `${reportingTime} - ${formattedDate}`;
                 return;
             }
 
-            let tripDate = new Date(dateInput);
-            let nextDayDate = new Date(tripDate);
-            nextDayDate.setDate(tripDate.getDate() + 1);
-            let nextDayStr = nextDayDate.toISOString().split('T')[0];
-
-            if (origin === 'عجمان') timeField.value = '4:00 عصراً';
-            else if (origin === 'بني ياس') timeField.value = '7:30 مساءً';
-            else if (origin === 'العين') timeField.value = '10:00 ليلا';
-            else if (origin === 'عبري') timeField.value = `${nextDayStr} 1:00 صباحاً`;
-            else timeField.value = '4:00 عصراً';
+            timeField.value = reportingTime;
         }
 
         function onPassengerCountChanged() {

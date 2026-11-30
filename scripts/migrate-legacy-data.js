@@ -97,14 +97,14 @@ function parseArgs(argv) {
 
 function main(argv) {
   const options = parseArgs(argv);
-  if (!options.input) throw new Error('Provide --input with an exported legacy systemUnifiedData JSON file.');
+  if (!options.input) throw new Error('Provide --input with an exported legacy JSON file.');
   const inputPath = path.resolve(options.input);
   const source = JSON.parse(fs.readFileSync(inputPath, 'utf8'));
   const mapping = options.mapping ? JSON.parse(fs.readFileSync(path.resolve(options.mapping), 'utf8')) : {};
   for (const [legacyId, branchId] of Object.entries(mapping)) {
     if (!BRANCHES.has(branchId)) throw new Error(`Invalid target branch "${branchId}" for "${legacyId}".`);
   }
-  const migrated = migrateLegacyData(source.systemUnifiedData || source, mapping);
+  const migrated = migrateLegacyData(source.data || source, mapping);
   process.stdout.write(`${JSON.stringify(migrated.report, null, 2)}\n`);
 
   if (!options.apply) {
@@ -114,8 +114,8 @@ function main(argv) {
   if (!options.confirm) throw new Error('--apply also requires --confirm-migration.');
   if (migrated.report.unresolved.length) throw new Error('Resolve every reported branch mapping before applying.');
   if (!options.output) throw new Error('Provide --output for the migrated JSON file.');
-  fs.writeFileSync(path.resolve(options.output), `${JSON.stringify(migrated.branches, null, 2)}\n`, { flag: 'wx' });
-  process.stdout.write(`Wrote migrated data to ${path.resolve(options.output)}. No Firebase connection was used.\n`);
+  fs.writeFileSync(path.resolve(options.output), `${JSON.stringify({ branches: migrated.branches, branchAuditLogs: {} }, null, 2)}\n`, { flag: 'wx' });
+  process.stdout.write(`Wrote migrated data to ${path.resolve(options.output)}. No network connection was used.\n`);
   return 0;
 }
 

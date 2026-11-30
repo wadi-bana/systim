@@ -5,8 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>باركود التذاكر | وادي بناء</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
@@ -31,7 +29,7 @@
 
     <section class="panel rounded-2xl p-5 space-y-3 no-print">
       <h2 class="font-bold text-amber-300">إصدار / طباعة باركود التذكرة</h2>
-      <p class="text-xs text-zinc-400">أدخل رقم البوليصة الموجود في النظام. يحتوي الرمز على رقم التذكرة فقط، وتُجلب بياناتها من قاعدة البيانات عند التحقق.</p>
+      <p class="text-xs text-zinc-400">أدخل رقم البوليصة الموجود في النظام. يحتوي الرمز على رقم التذكرة فقط، وتُقرأ بياناتها من التخزين المحلي في هذا المتصفح.</p>
       <div class="flex flex-col sm:flex-row gap-2">
         <input id="ticketNumber" inputmode="numeric" class="flex-1 rounded-xl bg-zinc-900 border border-zinc-700 px-4 py-3 text-white" placeholder="رقم التذكرة، مثال: 140">
         <button id="generateButton" class="rounded-xl bg-amber-500 text-black font-bold px-5 py-3">إنشاء الباركود</button>
@@ -71,36 +69,52 @@
         <button id="stopScanner" class="rounded-xl bg-zinc-700 text-white px-5 py-2" disabled>إيقاف الكاميرا</button>
       </div>
       <p id="scanResult" class="min-h-6 text-center font-bold" role="status" aria-live="polite"></p>
-      <p id="dbStatus" class="text-center text-xs text-zinc-500" role="status">جارٍ الاتصال بقاعدة البيانات…</p>
+      <p id="dbStatus" class="text-center text-xs text-zinc-500" role="status">جارٍ تحميل التذاكر المحفوظة محلياً…</p>
     </section>
   </main>
 
   <script>
-    const firebaseConfig = {
-      apiKey: "AIzaSyCX0AnjNnffeRCFGDugKeOI8k8adJC1aqs",
-      authDomain: "wadi-bana-b585b.firebaseapp.com",
-      databaseURL: "https://wadi-bana-b585b-default-rtdb.firebaseio.com",
-      projectId: "wadi-bana-b585b",
-      storageBucket: "wadi-bana-b585b.firebasestorage.app",
-      messagingSenderId: "57806694102",
-      appId: "1:57806694102:web:8b2f38f1b86c0240290b77"
-    };
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.database();
-    const dataRef = db.ref('systemUnifiedData');
-    const checkInsRef = db.ref('ticketCheckIns');
+    const LOCAL_DATA_KEY = 'WADI_BINA_BRANCH_DATA';
+    const CHECKINS_KEY = 'WADI_BINA_TICKET_CHECKINS';
     let passengerRecords = [];
+    let checkIns = {};
     let scanner = null;
     let processingScan = false;
 
-    dataRef.child('passengers').on('value', snapshot => {
-      const value = snapshot.val();
-      passengerRecords = Array.isArray(value) ? value.filter(Boolean) : (value ? Object.values(value) : []);
-      document.getElementById('dbStatus').textContent = 'متصل بقاعدة البيانات — التذاكر المتاحة: ' + passengerRecords.length;
-    }, error => {
-      document.getElementById('dbStatus').textContent = 'تعذر تحميل التذاكر: ' + error.message;
-    });
+    function readStoredRecords(value) {
+      if (!value) return [];
+      if (Array.isArray(value)) return value.filter(Boolean);
+      if (typeof value === 'object') return Object.values(value).filter(Boolean);
+      return [];
+    }
 
+    function loadLocalTickets() {
+      try {
+        const stored = JSON.parse(localStorage.getItem(LOCAL_DATA_KEY) || 'null');
+        const branches = stored && stored.branches ? stored.branches : {};
+        passengerRecords = Object.entries(branches).flatMap(([branchId, branch]) =>
+          readStoredRecords(branch && branch.operations && branch.operations.passengers)
+            .map(ticket => ({ ...ticket, branchId: ticket.branchId || branchId }))
+        );
+        if (!passengerRecords.length) {
+          const legacy = JSON.parse(localStorage.getItem('WADI_BINA_UNIFIED_DB') || 'null');
+          passengerRecords = readStoredRecords(legacy && legacy.passengers);
+        }
+        checkIns = JSON.parse(localStorage.getItem(CHECKINS_KEY) || '{}') || {};
+        if (!checkIns || typeof checkIns !== 'object' || Array.isArray(checkIns)) checkIns = {};
+        const status = document.getElementById('dbStatus');
+        status.textContent = 'التذاكر المتاحة في هذا المتصفح: ' + passengerRecords.length;
+      } catch (error) {
+        document.getElementById('dbStatus').textContent = 'تعذر قراءة التذاكر المحفوظة: ' + error.message;
+        passengerRecords = [];
+        checkIns = {};
+      }
+    }
+
+    window.addEventListener('storage', event => {
+      if (event.key === LOCAL_DATA_KEY || event.key === 'WADI_BINA_UNIFIED_DB') loadLocalTickets();
+    });
+    loadLocalTickets();
     function normalizeTicketCode(text) {
       const match = String(text || '').trim().match(/^WADI-TICKET:(.+)$/i);
       return match ? match[1].trim() : null;
@@ -115,7 +129,7 @@
       const message = document.getElementById('generatorMessage');
       const ticket = findTicket(id);
       if (!id || !ticket) {
-        message.textContent = 'لم يتم العثور على تذكرة بهذا الرقم. تحقق من رقم البوليصة أو اتصال قاعدة البيانات.';
+        message.textContent = 'لم يتم العثور على تذكرة بهذا الرقم. تحقق من رقم البوليصة أو افتح الصفحة في المتصفح نفسه الذي يحتوي على البيانات.';
         message.className = 'text-sm text-red-400';
         return;
       }
@@ -156,29 +170,31 @@
         return;
       }
 
-      const recordRef = checkInsRef.child(encodeURIComponent(String(ticketId)));
-      const checkedInBy = document.getElementById('checkedInBy').value.trim() || 'موظف الباص';
-      recordRef.transaction(current => current === null ? {
-        ticketId: String(ticket.id),
-        tripId: ticket.tripId || '',
-        passengerName: ticket.name || '',
-        tripDate: ticket.date || '',
-        checkedInBy,
-        checkedInAt: firebase.database.ServerValue.TIMESTAMP
-      } : undefined, (error, committed, snapshot) => {
-        if (error) {
-          result.textContent = 'تعذر تسجيل الصعود: ' + error.message;
-          result.className = 'min-h-6 text-center font-bold text-red-400';
-        } else if (committed) {
-          result.textContent = 'تم التحقق وتسجيل الصعود بنجاح — #' + ticket.id + ' — ' + (ticket.name || '');
+      const key = String(ticket.id);
+      const prior = checkIns[key];
+      if (prior) {
+        result.textContent = 'تنبيه: التذكرة #' + ticket.id + ' مسجلة للصعود مسبقاً' + (prior.checkedInBy ? ' بواسطة ' + prior.checkedInBy : '') + '.';
+        result.className = 'min-h-6 text-center font-bold text-amber-300';
+      } else {
+        checkIns[key] = {
+          ticketId: key,
+          tripId: ticket.tripId || '',
+          passengerName: ticket.name || '',
+          tripDate: ticket.date || '',
+          checkedInBy: document.getElementById('checkedInBy').value.trim() || 'موظف الباص',
+          checkedInAt: Date.now()
+        };
+        try {
+          localStorage.setItem(CHECKINS_KEY, JSON.stringify(checkIns));
+          result.textContent = 'تم التحقق وتسجيل الصعود محلياً — #' + ticket.id + ' — ' + (ticket.name || '');
           result.className = 'min-h-6 text-center font-bold text-emerald-400';
-        } else {
-          const prior = snapshot.val() || {};
-          result.textContent = 'تنبيه: التذكرة #' + ticket.id + ' مسجلة للصعود مسبقاً' + (prior.checkedInBy ? ' بواسطة ' + prior.checkedInBy : '') + '.';
-          result.className = 'min-h-6 text-center font-bold text-amber-300';
+        } catch (error) {
+          delete checkIns[key];
+          result.textContent = 'تعذر حفظ تسجيل الصعود: ' + error.message;
+          result.className = 'min-h-6 text-center font-bold text-red-400';
         }
-        setTimeout(() => { processingScan = false; }, 1800);
-      }, false);
+      }
+      setTimeout(() => { processingScan = false; }, 1800);
     }
 
     document.getElementById('startScanner').addEventListener('click', async () => {

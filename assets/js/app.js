@@ -9,7 +9,8 @@ let currentLang = 'ar';
 let localUsers = [];
 let localUsersLoaded = false;
 let localDataLoaded = false;
-let localDataExists = false;let currentCargoAttachments = [];
+let localDataExists = false;
+let currentCargoAttachments = [];
 let currentTab = 'dashboard';
 let currentPreviewTicket = null;
 let currentPreviewCargo = null;
@@ -908,7 +909,7 @@ inlineHandlerNames.forEach(name => {
 });
 
 
-window.onload = function () {
+window.onload = async function () {
     detectAndApplyDeviceLayout();
     updateUserBadge();
     applyLanguage();
@@ -925,19 +926,20 @@ window.onload = function () {
     addCargoItemRow();
     buildDriverItemsRows();
     checkAutoDownloadFromUrl();
-    if (auth) {
-        onAuthStateChanged(auth, firebaseUser => {
-            if (firebaseUser) {
-                activateAuthenticatedUser(firebaseUser).catch(() => {
-                    document.getElementById('loginOverlay').style.display = 'flex';
-                    signOut(auth);
-                });
-            } else {
-                currentUser = null;
-                activeAuthUid = null;
-                updateUserBadge();
-            }
-        });
+    await loadLocalUsers();
+    readLocalBranches();
+    const savedUid = sessionStorage.getItem('wadiBinaActiveUid');
+    if (savedUid && localUsers.some(user => user.uid === savedUid && user.active)) {
+        await activateAuthenticatedUser(savedUid);
+    } else {
+        sessionStorage.removeItem('wadiBinaActiveUid');
+        currentUser = null;
+        activeAuthUid = null;
+        updateUserBadge();
+        if (!localStorage.getItem(LOCAL_USERS_KEY) && localUsers.length === 0) {
+            const subtitle = document.getElementById('lgSub');
+            if (subtitle) subtitle.textContent = 'أول تسجيل دخول ينشئ حساب المالك المحلي. استخدم كلمة مرور من 8 أحرف على الأقل.';
+        }
     }
 };
 
@@ -4242,24 +4244,39 @@ async function handleSaveUser(e) {
         return;
     }
     const target = origName ? localUsers.find(user => user.username === origName) : null;
+    if (origName && !target) {
+        alert('المستخدم غير موجود.');
+        return;
+    }
+    if (localUsers.some(user => user.username.toLocaleLowerCase('ar') === username.toLocaleLowerCase('ar') && user.uid !== target?.uid)) {
+        alert('اسم المستخدم مستخدم بالفعل.');
+        return;
+    }
     try {
-        const manageUser = httpsCallable(functions, 'manageApplicationUser');
+        let savedUser;
         if (!origName) {
-            await manageUser({ action: 'create', username, password, fullName: username, role: roleCode, branchId });
-        } else if (!target) {
-            throw new Error('المستخدم غير موجود أو لم يتم تحميل قائمته.');
+            const uid = `local_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+            savedUser = normalizeUserProfile({
+                uid, username, fullName: username, role: roleCode || 'employee', branchId: branchId || '',
+                active: true, hidden: false, passwordHash: await hashPassword(password)
+            }, uid);
+            localUsers.push(savedUser);
+            writeUserAuditLog('create', username, { role: roleCode, branchId });
         } else {
-            await manageUser({
-                action: 'update', uid: target.uid, username, fullName: username,
-                role: roleCode, branchId, password: password || undefined
-            });
+            Object.assign(target, normalizeUserProfile({
+                ...target, username, fullName: username, role: roleCode || target.roleCode,
+                branchId: branchId || target.branchId,
+                passwordHash: password ? await hashPassword(password) : target.passwordHash
+            }, target.uid));
+            savedUser = target;
+            writeUserAuditLog('update', username, { role: savedUser.roleCode, branchId: savedUser.branchId });
         }
-        await loadApplicationUsers();
+        persistLocalUsers();
         resetUserForm();
         renderUsersTable();
         alert(origName ? 'تم تحديث ملف المستخدم.' : 'تم إنشاء الحساب بنجاح.');
     } catch (error) {
-        console.error('User profile update failed:', error);
+        console.error('تعذر حفظ ملف المستخدم:', error);
         alert(error.message || 'تعذر تحديث ملف المستخدم.');
     }
 }
@@ -4282,13 +4299,9 @@ async function deleteUser(username) {
     const target = localUsers.find(u => u.username === username);
     if (!target) return;
     if (target.uid === currentUser.uid) { alert('لا يمكنك حذف ملف حسابك النشط.'); return; }
-    try {
-        await httpsCallable(functions, 'manageApplicationUser')({ action: 'delete', uid: target.uid });
-        await loadApplicationUsers();
-    } catch (error) {
-        console.error('User profile removal failed:', error);
-        alert(error.message || 'تعذر حذف ملف المستخدم.');
-    }
+    localUsers = localUsers.filter(user => user.uid !== target.uid);
+    writeUserAuditLog('delete', username);
+    persistLocalUsers();
     renderUsersTable();
 }
 
@@ -4298,19 +4311,12 @@ async function toggleUserActive(username) {
         alert('لا يمكنك إيقاف حسابك النشط حالياً!');
         return;
     }
-    let users = [...localUsers];
-    const target = users.find(u => u.username === username);
+    const target = localUsers.find(u => u.username === username);
     if (!target) return;
-    try {
-        await httpsCallable(functions, 'manageApplicationUser')({
-            action: 'setActive', uid: target.uid, active: target.active !== true
-        });
-        await loadApplicationUsers();
-        renderUsersTable();
-    } catch (error) {
-        console.error('User status update failed:', error);
-        alert(error.message || 'تعذر تغيير حالة المستخدم.');
-    }
+    target.active = target.active !== true;
+    writeUserAuditLog(target.active ? 'activate' : 'deactivate', username);
+    persistLocalUsers();
+    renderUsersTable();
 }
 
 function resetUserForm() {

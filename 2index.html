@@ -64,7 +64,7 @@
                     class="w-20 h-20 object-contain rounded-xl mx-auto border-2 border-gold shadow-lg mb-2">
                 <h2 id="lgTitle" class="text-xl font-black text-gold">تسجيل الدخول للنظام الموحد</h2>
                 <p id="lgSub" class="text-zinc-400 text-xs mt-1">أدخل بيانات الحساب المعتمدة للوصول للوحة التحكم</p>
-                <p id="cloudInitError" class="hidden text-red-400 text-xs mt-2" role="alert"></p>
+                <p id="appMessage" class="hidden text-red-400 text-xs mt-2" role="alert"></p>
             </div>
             <form onsubmit="handleLogin(event)">
                 <div class="mb-4">
@@ -777,7 +777,7 @@
             <div>
                 <h1 id="headTitle" class="text-base sm:text-lg font-black gold-gradient-text leading-tight">شركة وادي
                     بناء للنقل الدولي</h1>
-                <p id="headSub" class="text-[11px] text-zinc-400">النظام الموحد الشامل (Firebase v13.2.0)</p>
+                <p id="headSub" class="text-[11px] text-zinc-400">النظام الموحد الشامل</p>
             </div>
         </div>
     </header>
@@ -2516,20 +2516,7 @@
             </main>
         </div> <!-- End of sidebar + main wrapper -->
 
-        <script>
-            window.firebaseConfig = {
-                apiKey: "AIzaSyCX0AnjNnffeRCFGDugKeOI8k8adJC1aqs",
-                authDomain: "wadi-bana-b585b.firebaseapp.com",
-                databaseURL: "https://wadi-bana-b585b-default-rtdb.firebaseio.com",
-                projectId: "wadi-bana-b585b",
-                storageBucket: "wadi-bana-b585b.firebasestorage.app",
-                messagingSenderId: "57806694102",
-                appId: "1:57806694102:web:8b2f38f1b86c0240290b77",
-                measurementId: "G-DR3Y513XP9"
-            };
-        </script>
-
-        <!-- Main application logic and Firebase integration -->
+        <!-- Main application logic -->
         <script type="module" src="assets/js/app.js"></script>
 </body>
 

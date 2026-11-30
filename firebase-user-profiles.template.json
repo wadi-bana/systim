@@ -1,5 +1,5 @@
 {
-  "REPLACE_WITH_AUTH_UID_KHA": {
+  "ZIDHrPtlM3MOupGlkmpQUDmEDDp2": {
     "username": "خالد وليد",
     "fullName": "خالد وليد",
     "email": "kha@wd.ae",
@@ -8,7 +8,7 @@
     "active": true,
     "hidden": false
   },
-  "REPLACE_WITH_AUTH_UID_MAH": {
+  "uw1aFkNTXfdSx7My14aV6i40wZR2": {
     "username": "محمود",
     "fullName": "محمود",
     "email": "mah@wd.ae",
@@ -17,7 +17,7 @@
     "active": true,
     "hidden": false
   },
-  "REPLACE_WITH_AUTH_UID_YOU": {
+  "JFK6nOsXu6U2aGuNGZG7xKNIjlp2": {
     "username": "يوسف",
     "fullName": "يوسف",
     "email": "you@wd.ae",
@@ -26,7 +26,7 @@
     "active": true,
     "hidden": false
   },
-  "REPLACE_WITH_AUTH_UID_ABO": {
+  "Dfo2bFfG7pSTmSPtOk0yPXKQ9OB2": {
     "username": "عبدالله",
     "fullName": "عبدالله",
     "email": "abod@wd.ae",
@@ -35,7 +35,7 @@
     "active": true,
     "hidden": false
   },
-  "REPLACE_WITH_AUTH_UID_MOH": {
+  "1H1BPkvtzqZpn7sGOElhU1SoBL12": {
     "username": "محمد ياسر",
     "fullName": "محمد ياسر",
     "email": "moh@wd.ae",
@@ -44,12 +44,21 @@
     "active": true,
     "hidden": false
   },
-  "REPLACE_WITH_AUTH_UID_ADMIN": {
+  "0RJuOLZnpLSEwXnaYQxYwPvLnLN2": {
     "username": "admin",
     "fullName": "admin",
     "email": "adm@wd.ae",
     "role": "branch_manager",
     "branchId": "bani_yas",
+    "active": true,
+    "hidden": false
+  },
+  "veKVVDUVP9SXowGtTWBzGUhmFEm2": {
+    "username": "subuser",
+    "fullName": "subuser",
+    "email": "suser@wd.ae",
+    "role": "owner",
+    "branchId": "all",
     "active": true,
     "hidden": false
   }

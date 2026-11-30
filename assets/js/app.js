@@ -26,6 +26,7 @@ try {
 const LOCAL_DATA_KEY = 'WADI_BINA_BRANCH_DATA';
 const LOCAL_USERS_KEY = 'WADI_BINA_LOCAL_USERS';
 const LOCAL_AUDIT_KEY = 'WADI_BINA_LOCAL_AUDIT';
+const LOCAL_PENDING_WRITES_KEY = 'WADI_BINA_REALTIME_WRITE_QUEUE';
 
 let currentUser = null;
 let activeAuthUid = null;
@@ -540,7 +541,6 @@ function validateAndRepairDB() {
 }
 
 let isApplyingStoredData = false;
-let localStorageListenerAttached = false;
 const BRANCH_IDS = ['ajman', 'bani_yas', 'aden'];
 const branchSnapshots = {};
 const branchAuditSnapshots = {};
@@ -736,6 +736,40 @@ function persistLocalBranches() {
     localDataExists = true;
 }
 
+function persistPendingRealtimeWrites() {
+    const pending = [...pendingRealtimeWrites.entries()].map(([path, value]) => ({ path, value }));
+    if (pending.length) localStorage.setItem(LOCAL_PENDING_WRITES_KEY, JSON.stringify(pending));
+    else localStorage.removeItem(LOCAL_PENDING_WRITES_KEY);
+}
+
+function isAllowedPendingWritePath(path) {
+    const [root, branchId, section, collection, recordKey, ...extra] = String(path).split('/');
+    if (root !== 'branches' || !BRANCH_IDS.includes(branchId) || !recordKey || extra.length) return false;
+    return Object.values(COLLECTION_PATHS).some(([allowedSection, allowedCollection]) =>
+        section === allowedSection && collection === allowedCollection
+    ) || (section === 'staff' && collection === 'employees')
+        || (section === 'finance' && collection === 'payroll');
+}
+
+function loadPendingRealtimeWrites() {
+    try {
+        const stored = localStorage.getItem(LOCAL_PENDING_WRITES_KEY);
+        if (!stored) return;
+        const pending = JSON.parse(stored);
+        if (!Array.isArray(pending) || pending.some(entry =>
+            !entry || !isAllowedPendingWritePath(entry.path)
+            || (entry.value !== null && (typeof entry.value !== 'object' || Array.isArray(entry.value)))
+        )) {
+            throw new Error('صيغة طابور المزامنة المحفوظ غير صالحة.');
+        }
+        pendingRealtimeWrites.clear();
+        for (const { path, value } of pending) pendingRealtimeWrites.set(path, value);
+    } catch (error) {
+        console.error('تعذر تحميل طابور المزامنة المحلي:', error);
+        showAppMessage('تعذر تحميل طابور المزامنة المحلي. لا تحذف بيانات المتصفح قبل معالجة المشكلة.');
+    }
+}
+
 function saveLocalData() {
     if (!currentUser || !activeAuthUid) throw new Error('سجّل الدخول قبل حفظ التغييرات.');
     for (const branchId of getReadableBranchIds()) {
@@ -756,10 +790,13 @@ function saveLocalData() {
             }
         }
     }
-    try { persistLocalBranches(); }
+    try {
+        persistPendingRealtimeWrites();
+        persistLocalBranches();
+    }
     catch (error) {
-        console.error('تعذر حفظ البيانات محلياً:', error);
-        showAppMessage('تعذر حفظ البيانات في هذا المتصفح.');
+        console.error('تعذر حفظ بيانات التشغيل أو طابور المزامنة:', error);
+        showAppMessage('تعذر حفظ التغييرات محلياً. تحقق من مساحة التخزين في المتصفح.');
         return false;
     }
     return true;
@@ -842,16 +879,11 @@ function loadApplicationUsers() {
 }
 
 function initLocalData() {
+    loadPendingRealtimeWrites();
     readLocalBranches();
     hydrateBranchData();
     loadApplicationUsers();
-    if (!localStorageListenerAttached) {
-        localStorageListenerAttached = true;
-        window.addEventListener('storage', event => {
-            if (event.key === LOCAL_DATA_KEY) { readLocalBranches(); if (currentUser) hydrateBranchData(); }
-            if (event.key === LOCAL_USERS_KEY) loadLocalUsers().then(() => { if (currentTab === 'users') renderUsersTable(); });
-        });
-    }
+    window.addEventListener('online', retryRealtimeSync);
     initRealtimeSync();
 }
 
@@ -871,7 +903,7 @@ function applyPendingRealtimeWrites(path, value) {
 function reportRealtimeSyncError(message, error) {
     realtimeSyncUnavailable = true;
     console.error(message, error);
-    showAppMessage(`${message} تبقى التغييرات محفوظة محلياً.`);
+    showAppMessage(`${message} تبقى التغييرات في طابور محلي حتى عودة المزامنة.`);
 }
 
 function flushPendingRealtimeWrites() {
@@ -885,10 +917,28 @@ function flushPendingRealtimeWrites() {
             for (const [path, value] of batch) {
                 if (JSON.stringify(pendingRealtimeWrites.get(path)) === JSON.stringify(value)) pendingRealtimeWrites.delete(path);
             }
-            if (pendingRealtimeWrites.size) flushPendingRealtimeWrites();
+            persistPendingRealtimeWrites();
         })
         .catch(error => reportRealtimeSyncError('رفضت قاعدة البيانات المزامنة. تحقق من قواعد الوصول وتسجيل Firebase.', error))
-        .finally(() => { realtimeWriteInFlight = false; });
+        .finally(() => {
+            realtimeWriteInFlight = false;
+            if (pendingRealtimeWrites.size && !realtimeSyncUnavailable) flushPendingRealtimeWrites();
+        });
+}
+
+function retryRealtimeSync() {
+    if (!navigator.onLine) return;
+    if (!realtimeSyncUnavailable) {
+        flushPendingRealtimeWrites();
+        return;
+    }
+    realtimeSyncUnsubscribers.splice(0).forEach(unsubscribe => unsubscribe());
+    realtimeExpectedSnapshots.clear();
+    realtimeReceivedSnapshots.clear();
+    realtimeSyncReady = false;
+    realtimeSyncInitialized = false;
+    realtimeSyncUnavailable = false;
+    initRealtimeSync();
 }
 
 function initRealtimeSync() {
@@ -905,11 +955,10 @@ function initRealtimeSync() {
             const path = `branches/${branchId}/${section}/${collection}`;
             realtimeExpectedSnapshots.add(path);
             const unsubscribe = onValue(ref(realtimeDatabase, path), snapshot => {
-                const hadSnapshot = realtimeReceivedSnapshots.has(path);
                 const remoteValue = snapshot.val() || {};
                 const localValue = branchSnapshots[branchId][section][collection] || {};
                 const merged = applyPendingRealtimeWrites(path, remoteValue);
-                if (!hadSnapshot && localValue && typeof localValue === 'object') {
+                if (!realtimeReceivedSnapshots.has(path) && localValue && typeof localValue === 'object') {
                     for (const [key, value] of Object.entries(localValue)) {
                         if (Object.prototype.hasOwnProperty.call(merged, key)) continue;
                         merged[key] = value;
@@ -918,7 +967,13 @@ function initRealtimeSync() {
                 }
                 branchSnapshots[branchId][section][collection] = merged;
                 realtimeReceivedSnapshots.add(path);
-                persistLocalBranches();
+                try {
+                    persistPendingRealtimeWrites();
+                    persistLocalBranches();
+                } catch (error) {
+                    reportRealtimeSyncError('تعذر حفظ طابور المزامنة المحلي.', error);
+                    return;
+                }
                 hydrateBranchData();
                 realtimeSyncReady = [...realtimeExpectedSnapshots].every(expected => realtimeReceivedSnapshots.has(expected));
                 flushPendingRealtimeWrites();
@@ -941,7 +996,6 @@ function initRealtimeSync() {
         }
     }
 
-    window.addEventListener('online', flushPendingRealtimeWrites);
 }
 
 function saveDB() {

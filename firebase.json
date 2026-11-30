@@ -1,0 +1,19 @@
+{
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**",
+      "**/*.php",
+      "**/*.sql",
+      "**/*.md",
+      "package.json",
+      "package-lock.json",
+      "scripts/**",
+      "tests/**",
+      ".github/**",
+      ".vscode/**"
+    ]
+  }
+}

@@ -43,6 +43,7 @@
 
     <!-- JsBarcode Library -->
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
     <style id="dynamicPrintPageStyle">
         @page {
@@ -109,12 +110,12 @@
         </div>
     </div>
 
-    <!-- PREVIEW TICKET MODAL (A5) -->
+    <!-- PREVIEW TICKET MODAL -->
     <div class="modal-overlay hidden" id="ticketPreviewModal">
         <div class="modal-card" style="max-width: 560px;">
             <div class="flex justify-between items-center border-b border-zinc-800 pb-3 mb-4 no-print">
                 <h3 class="text-gold font-bold text-sm"><i class="fa-solid fa-ticket ml-1"></i> <span
-                        id="tktPreviewHead">معاينة وتنزيل بوليصة التذكرة (تنسيق A5)</span></h3>
+                        id="tktPreviewHead">معاينة التذكرة</span></h3>
                 <button onclick="closeModal('ticketPreviewModal')" class="text-zinc-400 hover:text-white"><i
                         class="fa-solid fa-xmark text-lg"></i></button>
             </div>
@@ -186,30 +187,21 @@
                 <button onclick="sendTripReminderWhatsApp()"
                     class="bg-amber-600 text-black font-extrabold px-3 py-2.5 rounded-xl text-xs shadow hover:bg-amber-500 flex items-center justify-center gap-1"><i
                         class="fa-solid fa-bell"></i> تذكير بموعد الرحلة</button>
-                <button onclick="printDocumentA5()"
-                    class="bg-indigo-600 text-white font-extrabold px-3 py-2.5 rounded-xl text-xs shadow hover:bg-indigo-500 flex items-center justify-center gap-1"><i
-                        class="fa-solid fa-print"></i> طباعة (A5)</button>
-                <button onclick="printThermalReceipt('ticket')"
-                    class="bg-sky-600 text-white font-extrabold px-3 py-2.5 rounded-xl text-xs shadow hover:bg-sky-500 flex items-center justify-center gap-1"><i
-                        class="fa-solid fa-receipt"></i> حراري 80mm</button>
-                <button onclick="exportToPDF('ticketCaptureArea', getTicketFileName())"
-                    class="bg-red-600 text-white font-extrabold px-3.5 py-2.5 rounded-xl text-xs shadow hover:bg-red-500"><i
-                        class="fa-solid fa-file-pdf ml-1"></i> PDF (A5)</button>
                 <button onclick="downloadCapturedImage('ticketCaptureArea', getTicketFileName())"
                     class="gold-gradient-bg text-black font-extrabold px-3.5 py-2.5 rounded-xl text-xs shadow"><i
-                        class="fa-solid fa-download ml-1"></i> صورة (A5)</button>
+                        class="fa-solid fa-download ml-1"></i> حفظ الصورة</button>
                 <button onclick="closeModal('ticketPreviewModal')"
                     class="bg-zinc-800 text-zinc-300 font-bold px-3.5 py-2.5 rounded-xl text-xs">إغلاق</button>
             </div>
         </div>
     </div>
 
-    <!-- PREVIEW CARGO MODAL (A5) -->
+    <!-- PREVIEW CARGO MODAL -->
     <div class="modal-overlay hidden" id="cargoPreviewModal">
         <div class="modal-card" style="max-width: 580px;">
             <div class="flex justify-between items-center border-b border-zinc-800 pb-3 mb-4 no-print">
                 <h3 class="text-gold font-bold text-sm"><i class="fa-solid fa-boxes-packing ml-1"></i> <span
-                        id="cargoPreviewHead">معاينة وتنزيل فاتورة الشحن والأصناف (تنسيق A5)</span></h3>
+                        id="cargoPreviewHead">معاينة فاتورة الشحن والأصناف</span></h3>
                 <button onclick="closeModal('cargoPreviewModal')" class="text-zinc-400 hover:text-white"><i
                         class="fa-solid fa-xmark text-lg"></i></button>
             </div>
@@ -218,6 +210,7 @@
                 <div class="flex justify-between items-start border-b-2 border-slate-300 pb-2.5 mb-3">
                     <div>
                         <strong id="imgCargoCode" class="text-lg font-black text-indigo-700">#126</strong>
+                        <svg id="cargoBarcode" class="mt-1 h-8 w-36"></svg>
                         <p class="text-[10px] text-slate-500 font-bold">Cargo Shipping Invoice</p>
                     </div>
                     <div class="text-left flex items-center gap-2.5">
@@ -301,18 +294,9 @@
                 <button onclick="sendCargoReceiverWhatsApp()"
                     class="bg-teal-600 text-white font-extrabold px-3 py-2.5 rounded-xl text-xs shadow hover:bg-teal-500 flex items-center justify-center gap-1"><i
                         class="fa-brands fa-whatsapp"></i> إشعار المستلم</button>
-                <button onclick="printDocumentA5()"
-                    class="bg-indigo-600 text-white font-extrabold px-3 py-2.5 rounded-xl text-xs shadow hover:bg-indigo-500 flex items-center justify-center gap-1"><i
-                        class="fa-solid fa-print"></i> طباعة (A5)</button>
-                <button onclick="printThermalReceipt('cargo')"
-                    class="bg-sky-600 text-white font-extrabold px-3 py-2.5 rounded-xl text-xs shadow hover:bg-sky-500 flex items-center justify-center gap-1"><i
-                        class="fa-solid fa-receipt"></i> حراري 80mm</button>
-                <button onclick="exportToPDF('cargoCaptureArea', getCargoFileName())"
-                    class="bg-red-600 text-white font-extrabold px-3.5 py-2.5 rounded-xl text-xs shadow hover:bg-red-500"><i
-                        class="fa-solid fa-file-pdf ml-1"></i> PDF (A5)</button>
                 <button onclick="downloadCapturedImage('cargoCaptureArea', getCargoFileName())"
                     class="gold-gradient-bg text-black font-extrabold px-3.5 py-2.5 rounded-xl text-xs shadow"><i
-                        class="fa-solid fa-download ml-1"></i> صورة (A5)</button>
+                        class="fa-solid fa-download ml-1"></i> حفظ الصورة</button>
                 <button onclick="closeModal('cargoPreviewModal')"
                     class="bg-zinc-800 text-zinc-300 font-bold px-3.5 py-2.5 rounded-xl text-xs">إغلاق</button>
             </div>
@@ -341,7 +325,7 @@
         <div class="modal-card" style="max-width: 560px;">
             <div class="flex justify-between items-center border-b border-zinc-800 pb-3 mb-4 no-print">
                 <h3 class="text-gold font-bold text-sm"><i class="fa-solid fa-file-invoice-dollar ml-1"></i> <span
-                        id="debtPreviewHead">معاينة وتنزيل فاتورة الحساب الآجل (تنسيق A5)</span></h3>
+                        id="debtPreviewHead">معاينة فاتورة الحساب الآجل</span></h3>
                 <button onclick="closeModal('debtInvPreviewModal')" class="text-zinc-400 hover:text-white"><i
                         class="fa-solid fa-xmark text-lg"></i></button>
             </div>
@@ -394,15 +378,9 @@
                 </div>
             </div>
             <div class="mt-4 flex gap-2 flex-wrap no-print">
-                <button onclick="printDocumentA5()"
-                    class="bg-indigo-600 text-white font-extrabold px-4 py-2.5 rounded-xl text-xs shadow hover:bg-indigo-500"><i
-                        class="fa-solid fa-print ml-1"></i> طباعة (A5)</button>
-                <button onclick="exportToPDF('debtInvCaptureArea', getDebtFileName())"
-                    class="flex-1 bg-red-600 text-white font-extrabold py-2.5 rounded-xl text-xs shadow hover:bg-red-500"><i
-                        class="fa-solid fa-file-pdf ml-1"></i> PDF (A5)</button>
                 <button onclick="downloadCapturedImage('debtInvCaptureArea', getDebtFileName())"
                     class="flex-1 gold-gradient-bg text-black font-extrabold py-2.5 rounded-xl text-xs shadow"><i
-                        class="fa-solid fa-download ml-1"></i> صورة (A5)</button>
+                        class="fa-solid fa-download ml-1"></i> حفظ الصورة</button>
                 <button onclick="closeModal('debtInvPreviewModal')"
                     class="bg-zinc-800 text-zinc-300 font-bold px-4 py-2.5 rounded-xl text-xs">إغلاق</button>
             </div>
@@ -507,6 +485,49 @@
     </div>
 
     <!-- MANIFEST MODAL (PASSENGERS) -->
+    <div class="modal-overlay hidden" id="barcodeScannerModal" role="dialog" aria-modal="true" aria-labelledby="barcodeScannerTitle">
+        <div class="modal-card" style="max-width: 560px;">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3 mb-4">
+                <div>
+                    <h3 id="barcodeScannerTitle" class="text-gold font-black text-sm"><i class="fa-solid fa-barcode ml-1"></i> قراءة باركود التذكرة أو الفاتورة</h3>
+                    <p class="mt-1 text-[11px] text-zinc-400">وجّه الكاميرا إلى الباركود لفتح تحديث حالة السداد.</p>
+                </div>
+                <button type="button" onclick="closeBarcodeScanner()" class="text-zinc-400 hover:text-white" aria-label="إغلاق قارئ الباركود"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div id="barcodeReader" class="overflow-hidden rounded-xl bg-white p-2"></div>
+            <p id="barcodeScannerStatus" class="mt-3 text-center text-xs text-zinc-400" role="status">اسمح باستخدام الكاميرا ثم امسح الباركود.</p>
+        </div>
+    </div>
+
+    <div class="modal-overlay hidden" id="paymentUpdateModal" role="dialog" aria-modal="true" aria-labelledby="paymentUpdateTitle">
+        <div class="modal-card" style="max-width: 460px;">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3 mb-4">
+                <div>
+                    <h3 id="paymentUpdateTitle" class="text-gold font-black text-sm">تحديث حالة السداد</h3>
+                    <p id="paymentUpdateRecordHint" class="mt-1 text-[11px] text-zinc-400"></p>
+                </div>
+                <button type="button" onclick="closePaymentUpdateRoute()" class="text-zinc-400 hover:text-white" aria-label="إغلاق"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="space-y-4">
+                <div class="rounded-xl border border-zinc-800 bg-zinc-950/60 p-3 text-xs">
+                    <div class="flex justify-between gap-3"><span class="text-zinc-400">السجل</span><strong id="paymentUpdateRecordType" class="text-zinc-100"></strong></div>
+                    <div class="mt-2 flex justify-between gap-3"><span class="text-zinc-400">الرقم</span><strong id="paymentUpdateRecordId" class="text-gold"></strong></div>
+                    <div class="mt-2 flex justify-between gap-3"><span class="text-zinc-400">الاسم</span><strong id="paymentUpdateRecordName" class="text-zinc-100"></strong></div>
+                    <div class="mt-2 flex justify-between gap-3"><span class="text-zinc-400">حالة السداد الحالية</span><strong id="paymentUpdateCurrentStatus" class="text-emerald-300"></strong></div>
+                </div>
+                <label class="block text-xs font-bold text-zinc-300">حالة السداد الجديدة
+                    <select id="paymentUpdateStatus" class="mt-1.5 w-full rounded-xl border border-zinc-700 bg-darkbg px-3 py-2.5 text-sm text-zinc-100 outline-none focus:border-gold"></select>
+                </label>
+                <p id="paymentUpdateError" class="hidden text-xs text-red-300" role="alert"></p>
+                <div class="flex gap-2">
+                    <button type="button" id="paymentUpdateSaveBtn" onclick="savePaymentUpdateFromBarcode()" class="gold-gradient-bg flex-1 rounded-xl py-2.5 text-xs font-black text-black"><i class="fa-solid fa-cloud-arrow-up ml-1"></i> حفظ ومزامنة</button>
+                    <button type="button" onclick="closePaymentUpdateRoute()" class="rounded-xl bg-zinc-800 px-4 py-2.5 text-xs font-bold text-zinc-300">إغلاق</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MANIFEST MODAL (PASSENGERS) -->
     <div class="modal-overlay hidden" id="manifestModal">
         <div class="modal-card" style="max-width: 950px;">
             <div class="flex justify-between items-center border-b border-zinc-800 pb-3 mb-4 no-print">
@@ -521,7 +542,7 @@
                     <button onclick="printManifestPassenger('management')"
                         class="bg-gold text-black font-bold px-3 py-1.5 rounded-xl text-xs shadow"><i
                             class="fa-solid fa-chart-line ml-1"></i> طباعة للإدارة (بالأسعار)</button>
-                    <button onclick="exportMultiPagePDF('manifestPrintArea', 'WadiBina_Manifest_')"
+                    <button onclick="exportManifestPDF('manifestPrintArea', 'WadiBina_Manifest_')"
                         class="bg-red-600 text-white font-bold px-3 py-1.5 rounded-xl text-xs"><i
                             class="fa-solid fa-file-pdf ml-1"></i> PDF (A4 أفقي)</button>
                     <button onclick="downloadCapturedImage('manifestPrintArea', 'WadiBina_Manifest_' + Date.now())"
@@ -581,7 +602,7 @@
                 </table>
             </div>
             <div class="mt-5 flex gap-3 no-print">
-                <button onclick="exportMultiPagePDF('manifestPrintArea', 'WadiBina_Manifest_')"
+                <button onclick="exportManifestPDF('manifestPrintArea', 'WadiBina_Manifest_')"
                     class="flex-1 bg-red-600 text-white font-extrabold py-3 rounded-xl text-xs shadow">PDF (تصدير
                     كامل)</button>
                 <button onclick="closeModal('manifestModal')"
@@ -603,7 +624,7 @@
                     <button onclick="printManifestCargo('management')"
                         class="bg-gold text-black font-bold px-3 py-1.5 rounded-xl text-xs shadow"><i
                             class="fa-solid fa-chart-line ml-1"></i> طباعة للإدارة (بالأسعار)</button>
-                    <button onclick="exportMultiPagePDF('cargoManifestPrintArea', 'WadiBina_CargoManifest_')"
+                    <button onclick="exportManifestPDF('cargoManifestPrintArea', 'WadiBina_CargoManifest_')"
                         class="bg-red-600 text-white font-bold px-3 py-1.5 rounded-xl text-xs"><i
                             class="fa-solid fa-file-pdf ml-1"></i> PDF (A4 أفقي)</button>
                     <button
@@ -669,7 +690,7 @@
                 </div>
             </div>
             <div class="mt-5 flex gap-3 no-print">
-                <button onclick="exportMultiPagePDF('cargoManifestPrintArea', 'WadiBina_CargoManifest_')"
+                <button onclick="exportManifestPDF('cargoManifestPrintArea', 'WadiBina_CargoManifest_')"
                     class="flex-1 bg-red-600 text-white font-extrabold py-3 rounded-xl text-xs shadow">PDF (تصدير
                     كامل)</button>
                 <button onclick="closeModal('cargoManifestModal')"
@@ -824,6 +845,12 @@
                     class="tab-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-bold transition bg-zinc-800/80 text-zinc-300 hover:text-gold hover:bg-zinc-800 text-right">
                     <i class="fa-solid fa-boxes-packing text-base w-5 text-center"></i> <span>فواتير الشحن</span>
                 </button>
+                <button onclick="switchTab('invoice-management'); if(window.innerWidth < 1024) toggleSidebar();"
+                    id="tab-invoice-management"
+                    class="tab-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-bold transition bg-zinc-800/80 text-zinc-300 hover:text-gold hover:bg-zinc-800 text-right">
+                    <i class="fa-solid fa-rectangle-list text-base w-5 text-center"></i>
+                    <span id="tInvoiceManagement">إدارة التذاكر والفواتير</span>
+                </button>
                 <button onclick="switchTab('transit'); if(window.innerWidth < 1024) toggleSidebar();" id="tab-transit"
                     class="tab-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-bold transition bg-zinc-800/80 text-zinc-300 hover:text-gold hover:bg-zinc-800 text-right">
                     <i class="fa-solid fa-passport text-base w-5 text-center"></i> <span>تأشيرات العبور</span>
@@ -909,6 +936,21 @@
 
             <!-- MAIN CONTAINER -->
             <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 flex-grow w-full pb-24">
+
+                <section id="businessDayControl" class="mb-5 hidden rounded-2xl border border-zinc-700 bg-cardbg px-4 py-3 shadow-lg" aria-live="polite">
+                    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div class="flex items-start gap-3">
+                            <span id="businessDayStatusIcon" class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-300"><i class="fa-solid fa-lock"></i></span>
+                            <div>
+                                <h2 class="text-xs font-black text-zinc-100">حالة يوم العمل</h2>
+                                <p id="businessDayStatusText" class="mt-1 text-[11px] leading-5 text-zinc-400"></p>
+                            </div>
+                        </div>
+                        <button id="businessDayOpenButton" type="button" onclick="openNewBusinessDay()" class="hidden shrink-0 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-black text-zinc-950 transition hover:bg-emerald-400">
+                            <i class="fa-solid fa-calendar-plus ml-1"></i> يوم جديد
+                        </button>
+                    </div>
+                </section>
 
                 <!-- تقرير النسخة الاحتياطية PDF -->
                 <div id="systemReportPrintArea" class="hidden bg-white text-slate-900 p-8 rounded-xl shadow-2xl"
@@ -1409,8 +1451,7 @@
                             <div>
                                 <h3 id="lblPassHeader" class="text-xs font-bold text-gold">إدارة رحلات وتذاكر الركاب
                                     والركاب الإضافيين (مرتبة تنازلياً برقم التذكرة الأكبر أولاً)</h3>
-                                <p id="lblPassSub" class="text-[11px] text-zinc-400">عند الحفظ يتم تنزيل صورة التذكرة
-                                    تلقائياً بتنسيق A5 وباسم (تذكرة + الرقم)</p>
+                                <p id="lblPassSub" class="text-[11px] text-zinc-400">بعد الحفظ تظهر معاينة التذكرة؛ احفظ الصورة يدوياً عند الحاجة.</p>
                             </div>
                         </div>
                         <button onclick="openManifestModal()" id="btnManifestP"
@@ -1538,7 +1579,7 @@
                                             class="w-full bg-darkbg border border-zinc-800 rounded-xl px-2.5 py-2 text-xs text-zinc-200">
                                             <option value="مدفوع">مدفوع</option>
                                             <option value="الدفع عند الباص">الدفع عند الباص</option>
-                                            <option value="مؤجل باليمن">مؤجل باليمن</option>
+                                            
                                         </select>
                                     </div>
                                 </div>
@@ -1631,8 +1672,7 @@
                             <div>
                                 <h3 id="lblCargoHeader" class="text-xs font-bold text-gold">إدارة فواتير الشحن والأصناف
                                     (مرتبة من الأكبر للأصغر برقم الفاتورة تلقائياً)</h3>
-                                <p id="lblCargoSub" class="text-[11px] text-zinc-400">عند الحفظ يتم تنزيل صورة الفاتورة
-                                    تلقائياً بتنسيق A5 وباسم (فاتورة + الرقم)</p>
+                                <p id="lblCargoSub" class="text-[11px] text-zinc-400">بعد الحفظ تظهر معاينة الفاتورة؛ احفظ الصورة يدوياً عند الحاجة.</p>
                             </div>
                         </div>
                         <button onclick="openCargoManifestModal()" id="btnManifestC"
@@ -1813,6 +1853,183 @@
                                 </thead>
                                 <tbody></tbody>
                             </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- إدارة التذاكر وفواتير الشحن المنشأة -->
+                <section id="module-invoice-management" class="tab-content hidden space-y-5">
+                    <header
+                        class="relative overflow-hidden rounded-2xl border border-bordergold bg-cardbg p-5 shadow-xl sm:p-6">
+                        <div class="absolute inset-y-0 right-0 w-1.5 gold-gradient-bg"></div>
+                        <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+                            <div class="flex items-start gap-3">
+                                <div
+                                    class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-gold/40 bg-gold/10 text-xl text-gold">
+                                    <i class="fa-solid fa-rectangle-list"></i>
+                                </div>
+                                <div>
+                                    <h2 id="invoiceManagementHeader" class="text-base font-black text-zinc-100 sm:text-lg">
+                                        إدارة التذاكر وفواتير الشحن
+                                    </h2>
+                                    <p id="invoiceManagementSubtitle" class="mt-1 max-w-2xl text-xs leading-6 text-zinc-400">
+                                        تابع السجلات المنشأة وابحث عنها وحدّث حالة الشحن من مكان واحد.
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="inline-flex w-full rounded-xl border border-zinc-700 bg-zinc-950/70 p-1 sm:w-auto"
+                                role="group" aria-label="اختيار نوع السجل">
+                                <button type="button" id="invoiceModeTickets" onclick="switchInvoiceManagementMode('tickets')"
+                                    aria-pressed="true"
+                                    class="gold-gradient-bg flex min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-1.5 py-2.5 text-[10px] font-black text-black transition sm:gap-2 sm:px-4 sm:text-xs sm:flex-none">
+                                    <i class="fa-solid fa-ticket"></i><span id="invoiceModeTicketsLabel">إدارة التذاكر</span>
+                                </button>
+                                <button type="button" id="invoiceModeCargo" onclick="switchInvoiceManagementMode('cargo')"
+                                    aria-pressed="false"
+                                    class="flex min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-1.5 py-2.5 text-[10px] font-black text-zinc-300 transition sm:gap-2 sm:px-4 sm:text-xs sm:flex-none">
+                                    <i class="fa-solid fa-boxes-packing"></i><span id="invoiceModeCargoLabel">إدارة فواتير الشحن</span>
+                                </button>
+                            </div>
+                            <button type="button" onclick="openBarcodeScanner()"
+                                class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-gold/50 bg-gold/10 px-4 py-3 text-xs font-black text-gold transition hover:bg-gold/20 sm:w-auto">
+                                <i class="fa-solid fa-barcode text-base"></i><span>قراءة الباركود</span>
+                            </button>
+                        </div>
+                    </header>
+
+                    <div id="invoiceManagementStats" class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                        <div class="rounded-xl border border-zinc-800 bg-cardbg p-4">
+                            <span id="invoiceStatCountLabel" class="text-[11px] font-bold text-zinc-400">إجمالي السجلات</span>
+                            <div id="invoiceStatCount" class="mt-1 text-xl font-black text-gold">0</div>
+                        </div>
+                        <div class="rounded-xl border border-zinc-800 bg-cardbg p-4">
+                            <span id="invoiceStatAmountLabel" class="text-[11px] font-bold text-zinc-400">إجمالي المبالغ</span>
+                            <div id="invoiceStatAmount" class="mt-1 text-xl font-black text-emerald-400">0 AED</div>
+                        </div>
+                        <div class="rounded-xl border border-zinc-800 bg-cardbg p-4">
+                            <span id="invoiceStatStateLabel" class="text-[11px] font-bold text-zinc-400">الحالة النشطة</span>
+                            <div id="invoiceStatState" class="mt-1 text-xl font-black text-sky-300">0</div>
+                        </div>
+                    </div>
+
+                    <div id="invoiceTicketFilters"
+                        class="rounded-2xl border border-bordergold bg-cardbg p-4 shadow-xl sm:p-5">
+                        <div class="mb-4 flex items-center justify-between border-b border-zinc-800 pb-3">
+                            <h3 class="flex items-center gap-2 text-xs font-black text-gold">
+                                <i class="fa-solid fa-filter"></i><span id="invoiceTicketFiltersTitle">تصفية التذاكر</span>
+                            </h3>
+                            <button type="button" onclick="resetInvoiceManagementFilters()"
+                                class="rounded-lg border border-zinc-700 px-3 py-1.5 text-[11px] font-bold text-zinc-300 transition hover:border-gold/60 hover:text-gold">
+                                <i class="fa-solid fa-rotate-left ml-1"></i><span id="invoiceFiltersResetLabel">مسح الفلاتر</span>
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            <label class="sm:col-span-2">
+                                <span id="invoiceTicketSearchLabel" class="mb-1.5 block text-[11px] font-bold text-zinc-400">بحث عن التذكرة</span>
+                                <span class="relative block">
+                                    <i class="fa-solid fa-magnifying-glass pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500"></i>
+                                    <input id="invoiceTicketSearch" type="search" oninput="renderInvoiceManagement()"
+                                        class="w-full rounded-xl border border-zinc-700 bg-darkbg py-2.5 pr-9 pl-3 text-xs text-zinc-100 outline-none transition focus:border-gold"
+                                        placeholder="رقم التذكرة، الوكيل، المسافر، أو رقم الهاتف">
+                                </span>
+                            </label>
+                            <label>
+                                <span id="invoiceBookingFilterLabel" class="mb-1.5 block text-[11px] font-bold text-zinc-400">حالة الحجز</span>
+                                <select id="invoiceBookingFilter" onchange="renderInvoiceManagement()"
+                                    class="w-full rounded-xl border border-zinc-700 bg-darkbg px-3 py-2.5 text-xs text-zinc-100 outline-none focus:border-gold">
+                                    <option id="invoiceBookingAllOption" value="all">الكل</option>
+                                    <option id="invoiceBookingReservedOption" value="reserved">حجز</option>
+                                    <option id="invoiceBookingConfirmedOption" value="confirmed">حجز مؤكد</option>
+                                    <option id="invoiceBookingLegacyOption" value="legacy">حالات سابقة</option>
+                                </select>
+                            </label>
+                            <label>
+                                <span id="invoiceTripFilterLabel" class="mb-1.5 block text-[11px] font-bold text-zinc-400">حالة الرحلة</span>
+                                <select id="invoiceTripFilter" onchange="renderInvoiceManagement()"
+                                    class="w-full rounded-xl border border-zinc-700 bg-darkbg px-3 py-2.5 text-xs text-zinc-100 outline-none focus:border-gold">
+                                    <option id="invoiceTripAllOption" value="all">كل الرحلات</option>
+                                    <option id="invoiceTripScheduledOption" value="scheduled">رحلات مجدولة</option>
+                                    <option id="invoiceTripDepartedOption" value="departed">سافر</option>
+                                    <option id="invoiceTripOtherOption" value="other">أخرى</option>
+                                </select>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div id="invoiceCargoFilters" class="hidden rounded-2xl border border-bordergold bg-cardbg p-4 shadow-xl sm:p-5">
+                        <div class="mb-4 flex items-center justify-between border-b border-zinc-800 pb-3">
+                            <h3 class="flex items-center gap-2 text-xs font-black text-gold">
+                                <i class="fa-solid fa-filter"></i><span id="invoiceCargoFiltersTitle">تصفية فواتير الشحن</span>
+                            </h3>
+                            <button type="button" onclick="resetInvoiceManagementFilters()"
+                                class="rounded-lg border border-zinc-700 px-3 py-1.5 text-[11px] font-bold text-zinc-300 transition hover:border-gold/60 hover:text-gold">
+                                <i class="fa-solid fa-rotate-left ml-1"></i><span id="invoiceCargoFiltersResetLabel">مسح الفلاتر</span>
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            <label class="sm:col-span-2 xl:col-span-2">
+                                <span id="invoiceCargoSearchLabel" class="mb-1.5 block text-[11px] font-bold text-zinc-400">بحث عن الشحنة</span>
+                                <span class="relative block">
+                                    <i class="fa-solid fa-magnifying-glass pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500"></i>
+                                    <input id="invoiceCargoSearch" type="search" oninput="renderInvoiceManagement()"
+                                        class="w-full rounded-xl border border-zinc-700 bg-darkbg py-2.5 pr-9 pl-3 text-xs text-zinc-100 outline-none transition focus:border-gold"
+                                        placeholder="رقم الفاتورة، المرسل، المستلم، الهاتف، أو المنطقة">
+                                </span>
+                            </label>
+                            <label>
+                                <span id="invoiceDeliveryFilterLabel" class="mb-1.5 block text-[11px] font-bold text-zinc-400">حالة الشحن</span>
+                                <select id="invoiceDeliveryFilter" onchange="renderInvoiceManagement()"
+                                    class="w-full rounded-xl border border-zinc-700 bg-darkbg px-3 py-2.5 text-xs text-zinc-100 outline-none focus:border-gold">
+                                    <option id="invoiceCargoAllOption" value="all">كل الحالات</option>
+                                    <option id="invoiceCargoNewOption" value="جديد">جديد</option>
+                                    <option id="invoiceCargoShippedOption" value="تم الشحن">تم الشحن</option>
+                                    <option id="invoiceCargoAdenOption" value="في مكتب عدن">في مكتب عدن</option>
+                                    <option id="invoiceCargoAjmanOption" value="في مكتب عجمان">في مكتب عجمان</option>
+                                    <option id="invoiceCargoBaniyasOption" value="في مكتب بني ياس">في مكتب بني ياس</option>
+                                </select>
+                            </label>
+                            <label>
+                                <span id="invoiceCargoPaymentFilterLabel" class="mb-1.5 block text-[11px] font-bold text-zinc-400">طريقة الدفع</span>
+                                <select id="invoiceCargoPaymentFilter" onchange="renderInvoiceManagement()"
+                                    class="w-full rounded-xl border border-zinc-700 bg-darkbg px-3 py-2.5 text-xs text-zinc-100 outline-none focus:border-gold">
+                                    <option id="invoiceCargoPayAllOption" value="all">كل طرق الدفع</option>
+                                    <option id="invoiceCargoPayPaidOption" value="مدفوع">مدفوع</option>
+                                    <option id="invoiceCargoPayEmiratesOption" value="أجل بالامارات">أجل بالامارات</option>
+                                    <option id="invoiceCargoPayYemenOption" value="الدفع باليمن">الدفع باليمن</option>
+                                    <option id="invoiceCargoPayDeferredOption" value="مؤجل باليمن">مؤجل باليمن</option>
+                                </select>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="overflow-hidden rounded-2xl border border-bordergold bg-cardbg shadow-xl">
+                        <div class="flex flex-col gap-2 border-b border-zinc-800 p-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <h3 id="invoiceResultsTitle" class="text-xs font-black text-gold">سجل التذاكر</h3>
+                                <p id="invoiceResultsHint" class="mt-1 text-[10px] text-zinc-500">تظهر النتائج حسب نطاق فرع الحساب.</p>
+                            </div>
+                            <span id="invoiceResultsCount"
+                                class="inline-flex w-fit items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-950/70 px-3 py-1.5 text-[11px] font-bold text-zinc-300">
+                                <i class="fa-solid fa-list text-gold"></i> 0
+                            </span>
+                        </div>
+                        <div id="invoiceTableScrollHint" class="flex items-center justify-between border-b border-zinc-800 bg-zinc-950/40 px-4 py-2 text-[10px] text-zinc-500 md:hidden">
+                            <span id="invoiceTableScrollHintText">اسحب الجدول جانبياً لعرض جميع الأعمدة</span>
+                            <i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="custom-table min-w-[1050px]" id="invoiceManagementTable">
+                                <thead id="invoiceManagementTableHead"></thead>
+                                <tbody id="invoiceManagementTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div id="invoiceManagementEmpty"
+                            class="hidden flex-col items-center justify-center px-5 py-12 text-center">
+                            <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 text-zinc-500">
+                                <i class="fa-solid fa-inbox text-xl"></i>
+                            </div>
+                            <h4 id="invoiceEmptyTitle" class="text-sm font-black text-zinc-200">لا توجد سجلات</h4>
+                            <p id="invoiceEmptyDescription" class="mt-1 max-w-md text-xs leading-6 text-zinc-500">جرّب تغيير كلمات البحث أو إزالة الفلاتر.</p>
                         </div>
                     </div>
                 </section>

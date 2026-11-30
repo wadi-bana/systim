@@ -29,7 +29,7 @@
 
     <section class="panel rounded-2xl p-5 space-y-3 no-print">
       <h2 class="font-bold text-amber-300">إصدار / طباعة باركود التذكرة</h2>
-      <p class="text-xs text-zinc-400">أدخل رقم البوليصة الموجود في النظام. يحتوي الرمز على رقم التذكرة فقط، وتُقرأ بياناتها من التخزين المحلي في هذا المتصفح.</p>
+      <p class="text-xs text-zinc-400">أدخل رقم البوليصة الموجود في النظام. يحتوي الرمز على رقم التذكرة فقط، وتُقرأ من قاعدة البيانات أو النسخة المحلية عند تعذر الاتصال.</p>
       <div class="flex flex-col sm:flex-row gap-2">
         <input id="ticketNumber" inputmode="numeric" class="flex-1 rounded-xl bg-zinc-900 border border-zinc-700 px-4 py-3 text-white" placeholder="رقم التذكرة، مثال: 140">
         <button id="generateButton" class="rounded-xl bg-amber-500 text-black font-bold px-5 py-3">إنشاء الباركود</button>
@@ -69,14 +69,30 @@
         <button id="stopScanner" class="rounded-xl bg-zinc-700 text-white px-5 py-2" disabled>إيقاف الكاميرا</button>
       </div>
       <p id="scanResult" class="min-h-6 text-center font-bold" role="status" aria-live="polite"></p>
-      <p id="dbStatus" class="text-center text-xs text-zinc-500" role="status">جارٍ تحميل التذاكر المحفوظة محلياً…</p>
+      <p id="dbStatus" class="text-center text-xs text-zinc-500" role="status">جارٍ تحميل التذاكر من قاعدة البيانات…</p>
     </section>
   </main>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
+    import { getDatabase, onValue, ref, runTransaction } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD_H3BtCl-rJbIH1upGF0Gou8h0mh8rItE",
+      authDomain: "wadi-bina1.firebaseapp.com",
+      databaseURL: "https://wadi-bina1-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "wadi-bina1",
+      storageBucket: "wadi-bina1.firebasestorage.app",
+      messagingSenderId: "22682661405",
+      appId: "1:22682661405:web:a21858c1f36452e248ccf4",
+      measurementId: "G-4S3ZSECHPL"
+    };
+    const ticketDatabase = getDatabase(initializeApp(firebaseConfig));
     const LOCAL_DATA_KEY = 'WADI_BINA_BRANCH_DATA';
     const CHECKINS_KEY = 'WADI_BINA_TICKET_CHECKINS';
     let passengerRecords = [];
+    let localPassengerRecords = [];
+    const cloudPassengerRecords = {};
     let checkIns = {};
     let scanner = null;
     let processingScan = false;
@@ -92,18 +108,19 @@
       try {
         const stored = JSON.parse(localStorage.getItem(LOCAL_DATA_KEY) || 'null');
         const branches = stored && stored.branches ? stored.branches : {};
-        passengerRecords = Object.entries(branches).flatMap(([branchId, branch]) =>
+        localPassengerRecords = Object.entries(branches).flatMap(([branchId, branch]) =>
           readStoredRecords(branch && branch.operations && branch.operations.passengers)
             .map(ticket => ({ ...ticket, branchId: ticket.branchId || branchId }))
         );
-        if (!passengerRecords.length) {
+        if (!localPassengerRecords.length) {
           const legacy = JSON.parse(localStorage.getItem('WADI_BINA_UNIFIED_DB') || 'null');
-          passengerRecords = readStoredRecords(legacy && legacy.passengers);
+          localPassengerRecords = readStoredRecords(legacy && legacy.passengers);
         }
+        passengerRecords = localPassengerRecords;
         checkIns = JSON.parse(localStorage.getItem(CHECKINS_KEY) || '{}') || {};
         if (!checkIns || typeof checkIns !== 'object' || Array.isArray(checkIns)) checkIns = {};
         const status = document.getElementById('dbStatus');
-        status.textContent = 'التذاكر المتاحة في هذا المتصفح: ' + passengerRecords.length;
+        status.textContent = 'التذاكر المتاحة محلياً: ' + passengerRecords.length + ' — جارٍ محاولة تحميل بيانات الفروع…';
       } catch (error) {
         document.getElementById('dbStatus').textContent = 'تعذر قراءة التذاكر المحفوظة: ' + error.message;
         passengerRecords = [];
@@ -115,6 +132,29 @@
       if (event.key === LOCAL_DATA_KEY || event.key === 'WADI_BINA_UNIFIED_DB') loadLocalTickets();
     });
     loadLocalTickets();
+
+    function mergeTicketSources() {
+      const tickets = new Map();
+      for (const ticket of localPassengerRecords) tickets.set(`${ticket.branchId || 'local'}_${ticket.id}`, ticket);
+      for (const ticket of Object.values(cloudPassengerRecords).flat()) tickets.set(`${ticket.branchId || 'cloud'}_${ticket.id}`, ticket);
+      passengerRecords = [...tickets.values()];
+    }
+
+    for (const branchId of ['ajman', 'bani_yas', 'aden']) {
+      onValue(ref(ticketDatabase, `branches/${branchId}/operations/passengers`), snapshot => {
+        cloudPassengerRecords[branchId] = readStoredRecords(snapshot.val())
+          .map(ticket => ({ ...ticket, branchId: ticket.branchId || branchId }));
+        const cloudTickets = Object.values(cloudPassengerRecords).flat();
+        mergeTicketSources();
+        document.getElementById('dbStatus').textContent = cloudTickets.length
+          ? 'التذاكر المتاحة: ' + passengerRecords.length + ' (منها ' + cloudTickets.length + ' من قاعدة البيانات)'
+          : 'التذاكر المتاحة محلياً: ' + localPassengerRecords.length;
+      }, error => {
+        document.getElementById('dbStatus').textContent = 'تعذر تحميل التذاكر من قاعدة البيانات. ' + error.message
+          + ' يمكن استخدام البيانات المحلية في هذا المتصفح.';
+        mergeTicketSources();
+      });
+    }
     function normalizeTicketCode(text) {
       const match = String(text || '').trim().match(/^WADI-TICKET:(.+)$/i);
       return match ? match[1].trim() : null;
@@ -170,13 +210,13 @@
         return;
       }
 
-      const key = String(ticket.id);
-      const prior = checkIns[key];
+      const key = `${ticket.branchId || 'local'}_${String(ticket.id)}`;
+      const prior = checkIns[key] || checkIns[String(ticket.id)];
       if (prior) {
         result.textContent = 'تنبيه: التذكرة #' + ticket.id + ' مسجلة للصعود مسبقاً' + (prior.checkedInBy ? ' بواسطة ' + prior.checkedInBy : '') + '.';
         result.className = 'min-h-6 text-center font-bold text-amber-300';
       } else {
-        checkIns[key] = {
+        const checkIn = {
           ticketId: key,
           tripId: ticket.tripId || '',
           passengerName: ticket.name || '',
@@ -184,14 +224,35 @@
           checkedInBy: document.getElementById('checkedInBy').value.trim() || 'موظف الباص',
           checkedInAt: Date.now()
         };
+
+        let checkInHandledRemotely = false;
         try {
-          localStorage.setItem(CHECKINS_KEY, JSON.stringify(checkIns));
-          result.textContent = 'تم التحقق وتسجيل الصعود محلياً — #' + ticket.id + ' — ' + (ticket.name || '');
-          result.className = 'min-h-6 text-center font-bold text-emerald-400';
+          const pathKey = encodeURIComponent(key).replace(/\./g, '%2E');
+          const transaction = await runTransaction(ref(ticketDatabase, `ticketCheckIns/${pathKey}`), current => current === null ? checkIn : undefined);
+          checkInHandledRemotely = true;
+          if (transaction.committed) {
+            result.textContent = 'تم التحقق وتسجيل الصعود — #' + ticket.id + ' — ' + (ticket.name || '');
+            result.className = 'min-h-6 text-center font-bold text-emerald-400';
+          } else {
+            const priorRemote = transaction.snapshot.val() || {};
+            result.textContent = 'تنبيه: التذكرة #' + ticket.id + ' مسجلة للصعود مسبقاً' + (priorRemote.checkedInBy ? ' بواسطة ' + priorRemote.checkedInBy : '') + '.';
+            result.className = 'min-h-6 text-center font-bold text-amber-300';
+          }
         } catch (error) {
-          delete checkIns[key];
-          result.textContent = 'تعذر حفظ تسجيل الصعود: ' + error.message;
-          result.className = 'min-h-6 text-center font-bold text-red-400';
+          console.warn('تعذر تسجيل الصعود عن بُعد؛ سيُحفظ على هذا الجهاز:', error);
+        }
+
+        if (!checkInHandledRemotely) {
+          checkIns[key] = checkIn;
+          try {
+            localStorage.setItem(CHECKINS_KEY, JSON.stringify(checkIns));
+            result.textContent = 'تم تسجيل الصعود على هذا الجهاز — #' + ticket.id + ' — ' + (ticket.name || '');
+            result.className = 'min-h-6 text-center font-bold text-emerald-400';
+          } catch (error) {
+            delete checkIns[key];
+            result.textContent = 'تعذر حفظ تسجيل الصعود: ' + error.message;
+            result.className = 'min-h-6 text-center font-bold text-red-400';
+          }
         }
       }
       setTimeout(() => { processingScan = false; }, 1800);

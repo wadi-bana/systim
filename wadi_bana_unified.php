@@ -2283,34 +2283,54 @@ header('Content-Type: text/html; charset=utf-8');
         }
 
         function loadFromLocal() {
-            const local = localStorage.getItem('WADI_BINA_UNIFIED_DB');
-            if (local) {
-                try {
-                    db = JSON.parse(local);
-                    validateAndRepairDB();
-                } catch (error) {
-                    console.warn('تعذر قراءة البيانات المحفوظة محلياً:', error);
-                    validateAndRepairDB();
+            try {
+                const stored = localStorage.getItem('WADI_BINA_UNIFIED_DB');
+                if (stored) {
+                    const value = JSON.parse(stored);
+                    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+                        throw new Error('صيغة البيانات المحفوظة غير صالحة.');
+                    }
+                    db = { ...db, ...value };
                 }
-            } else {
+                ['buses', 'trips', 'drivers', 'employees', 'passengers', 'cargo', 'vouchers', 'debtInvoices', 'transitVisas']
+                    .forEach(key => { db[key] = normalizeArray(db[key]); });
+                validateAndRepairDB();
+            } catch (error) {
+                console.error('تعذر تحميل البيانات المحفوظة محلياً:', error);
                 validateAndRepairDB();
             }
             refreshUI();
         }
 
         function initLocalStorage() {
+            try {
+                if (!localStorage.getItem('WADI_BINA_USERS')) {
+                    localStorage.setItem('WADI_BINA_USERS', JSON.stringify(DEFAULT_USERS));
+                }
+            } catch (error) {
+                console.error('تعذر تحميل الحسابات المحفوظة محلياً:', error);
+            }
             loadFromLocal();
             if (isSyncListenerAttached) return;
             isSyncListenerAttached = true;
             window.addEventListener('storage', event => {
                 if (event.key === 'WADI_BINA_UNIFIED_DB' && event.newValue) {
                     try {
-                        db = JSON.parse(event.newValue);
+                        const value = JSON.parse(event.newValue);
+                        if (!value || typeof value !== 'object' || Array.isArray(value)) {
+                            throw new Error('صيغة البيانات المحفوظة غير صالحة.');
+                        }
+                        db = { ...db, ...value };
+                        ['buses', 'trips', 'drivers', 'employees', 'passengers', 'cargo', 'vouchers', 'debtInvoices', 'transitVisas']
+                            .forEach(key => { db[key] = normalizeArray(db[key]); });
                         validateAndRepairDB();
                         refreshUI();
                     } catch (error) {
                         console.warn('تعذر تحديث البيانات من علامة تبويب أخرى:', error);
                     }
+                }
+                if (event.key === 'WADI_BINA_USERS' && currentTab === 'users' && canModifyFinancialsOrAccounts()) {
+                    renderUsersTable();
                 }
             });
         }
@@ -2319,7 +2339,12 @@ header('Content-Type: text/html; charset=utf-8');
             calculateNextSequenceNumbers();
             db._lastUpdated = Date.now();
             if (isMahmoud()) db._lastMahmoudOverride = Date.now();
-            localStorage.setItem('WADI_BINA_UNIFIED_DB', JSON.stringify(db));
+            try {
+                localStorage.setItem('WADI_BINA_UNIFIED_DB', JSON.stringify(db));
+            } catch (error) {
+                console.error('تعذر حفظ البيانات في هذا المتصفح:', error);
+                alert('تعذر حفظ البيانات محلياً. قد تكون مساحة المتصفح ممتلئة.');
+            }
         }
         let forcedDeviceMode = localStorage.getItem('WADI_BINA_DEVICE_MODE') || 'auto';
 
@@ -2371,7 +2396,7 @@ header('Content-Type: text/html; charset=utf-8');
 
         window.onload = function() {
             detectAndApplyDeviceLayout();
-            loadFromLocal();
+            initLocalStorage();
             updateUserBadge();
             applyLanguage();
             const todayStr = new Date().toISOString().split('T')[0];
@@ -2386,8 +2411,6 @@ header('Content-Type: text/html; charset=utf-8');
             updateReportingTimeAutomatically();
             addCargoItemRow();
             buildDriverItemsRows();
-            const urlParams = new URLSearchParams(window.location.search);
-            if(currentUser || (urlParams.get('dl') && urlParams.get('id'))) initLocalStorage();
             checkAutoDownloadFromUrl();
         };
 

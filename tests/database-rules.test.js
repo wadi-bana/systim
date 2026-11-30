@@ -47,3 +47,40 @@ test('branch accountant cannot write another branch payroll', async () => {
   await env.clearDatabase();
   await env.cleanup();
 });
+
+test('ticket and cargo paymentMethod accepts only allowed values and legacy missing fields', async () => {
+  const env = await setup();
+  await env.withSecurityRulesDisabled(async context => {
+    await context.database().ref('users/owner').set({
+      active: true, role: 'owner', branchId: 'ajman',
+    });
+  });
+
+  const owner = env.authenticatedContext('owner', { role: 'owner', branchId: 'ajman' });
+
+  for (const paymentMethod of ['كاش', 'فيزا', 'تحويل بنكي']) {
+    await assertSucceeds(owner.database().ref(`branches/ajman/operations/passengers/pass-${paymentMethod}`).set({
+      branchId: 'ajman', createdByUid: 'owner', payMethod: 'مدفوع', paymentMethod,
+    }));
+    await assertSucceeds(owner.database().ref(`branches/ajman/operations/cargo/cargo-${paymentMethod}`).set({
+      branchId: 'ajman', createdByUid: 'owner', paymentStatus: 'مدفوع', paymentMethod,
+    }));
+  }
+
+  await assertSucceeds(owner.database().ref('branches/ajman/operations/passengers/legacy-passenger').set({
+    branchId: 'ajman', createdByUid: 'owner', payMethod: 'مدفوع',
+  }));
+  await assertSucceeds(owner.database().ref('branches/ajman/operations/cargo/legacy-cargo').set({
+    branchId: 'ajman', createdByUid: 'owner', paymentStatus: 'مدفوع',
+  }));
+
+  await assertFails(owner.database().ref('branches/ajman/operations/passengers/invalid-passenger').set({
+    branchId: 'ajman', createdByUid: 'owner', payMethod: 'مدفوع', paymentMethod: 'شيك',
+  }));
+  await assertFails(owner.database().ref('branches/ajman/operations/cargo/invalid-cargo').set({
+    branchId: 'ajman', createdByUid: 'owner', paymentStatus: 'مدفوع', paymentMethod: 'شيك',
+  }));
+
+  await env.clearDatabase();
+  await env.cleanup();
+});

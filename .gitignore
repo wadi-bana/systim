@@ -6,3 +6,4 @@ target/
 src/
 pom.xml
 bin/
+node_modules

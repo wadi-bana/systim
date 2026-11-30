@@ -4,13 +4,13 @@
 
 - `index.html`: نقطة الدخول للتطبيق الثابت أحادي الصفحة.
 - `assets/css/app.css`: أنماط الواجهة وتنسيقات الطباعة.
-- `assets/js/app.js`: ملف JavaScript التشغيلي؛ واجهة اسم المستخدم/كلمة المرور تتحول إلى Firebase Auth عبر Firebase Functions وترسل Firebase Custom Token.
+- `assets/js/app.js`: ملف JavaScript التشغيلي؛ يتحقق من الحساب الداخلي عبر Firebase Functions ثم يستخدم Firebase Custom Token لتأمين اتصال Realtime Database. لا يستخدم تسجيل الدخول مزوّد Email/Password.
 - `assets/images/wadi-bina-logo.jpeg`: شعار وادي بناء المستخدم في الواجهة والتقارير.
 - تستخدم الصفحة الملفات ذات الأسماء الأساسية أعلاه؛ الملفات التي تحمل `(2)` نسخ مكررة غير مرتبطة.
 - `app-compat.js`: ملف توافق قديم مستقل؛ لا تضفه إلى الصفحة الرئيسية، إذ يكرر أسماء دوال موجودة في التطبيق.
 - `wadi_bana_unified.php` و`api.php`: بدائل PHP تتصل بـFirebase عبر REST، وتحتاج استضافة PHP مع امتداد cURL.
 - لوحة إدارة المستخدمين تدعم الأدوار الإدارية الموسعة، تفعيل/إيقاف الحسابات، وحماية حسابات المالك، مع تسجيل عمليات الإدارة في `systemAuditLogs` داخل Firebase.
-- تستخدم وظيفة `loginWithUsername` في Cloud Functions للتحقق من اسم المستخدم وكلمة المرور وتصدر Custom Token بمطالبات ثقة معتمدة فقط.
+- تستخدم وظيفة `loginWithUsername` في Cloud Functions للتحقق من اسم المستخدم وكلمة المرور المخزّنين كحساب داخلي في Realtime Database، ثم تصدر Custom Token بمطالبات موثوقة ومعتمدة فقط. تسجيل الدخول لا ينشئ بيانات اعتماد Email/Password؛ يحتاج Firebase Auth فقط لقبول Custom Token وحماية قواعد قاعدة البيانات.
 - لا تُحفظ كلمات المرور النصية أو أسرار التوقيع في ملفات المستودع. تدعم الدالة ترقيات hash القديمة إلى scrypt، ولا تفعل حساباً جديداً خارج الدالة الإدارية.
 - الأدوار المدعومة: `owner`, `general_manager`, `general_accountant`, `branch_manager`, `branch_accountant`, `employee`. الفروع المعتمدة: `ajman`, `bani_yas`, `aden`, مع قيمة `all` للأدوار العامة.
 - حساب `tryr` يُدار من Firebase Admin فقط ولا تُعرض بياناته في واجهات التطبيق. لا يغيّر الكود Firebase الحي ولا ينشئ الحساب تلقائياً.
@@ -20,7 +20,7 @@
 ## التشغيل
 
 1. من مجلد المشروع شغّل `python -m http.server 8000`، ثم افتح `http://localhost:8000/index.html`؛ لا تفتح الصفحة من `file://` لأن المتصفح قد يمنع وحدات JavaScript واتصال Firebase.
-2. تأكد من تحميل CDN resources (Tailwind, Chart.js, html2canvas, jsPDF, PDF.js, XLSX, JsBarcode) ومن إعداد Firebase Realtime Database.
+2. انشر Cloud Functions وقواعد Realtime Database، وتأكد من إعداد Firebase للويب وتحميل موارد CDN (Tailwind, Chart.js, html2canvas, jsPDF, PDF.js, XLSX, JsBarcode). لا يلزم تفعيل مزوّد Email/Password.
 3. تبقى بدائل PHP منفصلة؛ شغّلها باستضافة PHP مع cURL، ولا تنقل إعداداتها أو ملفاتها إلى التطبيق الثابت.
 4. اختبر الدخول، حفظ البيانات وإعادة تحميلها، انقطاع/عودة الشبكة، الطباعة والتصدير، واستعادة نسخة احتياطية قبل استخدام بيانات فعلية.
 
@@ -28,6 +28,6 @@
 
 ## تنبيه أمني مهم
 
-إعداد Firebase للويب (بما فيه `apiKey`) يُحمّل في المتصفح، لذلك لا يُعد مفتاح API سراً ولا بديلاً عن المصادقة وقواعد قاعدة البيانات. يجب استخدام مفتاح Web API صالح للمشروع، وتفعيل Email/Password، ونشر قواعد Realtime Database المناسبة. لا تستخدم قواعد قراءة/كتابة عامة، ولا تضع Database Secret أو Service Account في JavaScript أو المستودع.
+إعداد Firebase للويب (بما فيه `apiKey`) يُحمّل في المتصفح، لذلك لا يُعد مفتاح API سراً ولا بديلاً عن المصادقة وقواعد قاعدة البيانات. يجب استخدام إعدادات Firebase صالحة، ونشر Cloud Functions وقواعد Realtime Database المناسبة. لا تستخدم قواعد قراءة/كتابة عامة، ولا تضع Database Secret أو Service Account في JavaScript أو المستودع.
 
 > هذا الملف المساعد يكمل دوال الطباعة وأسماء التصدير فقط، ولا يحل محل تهيئة Firebase أو تأمين النظام.

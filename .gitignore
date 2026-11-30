@@ -1,1 +1,5 @@
 .firebase/
+functions/node_modules/
+private-auth-users.json
+service-account.json
+functions/.env*

@@ -1,0 +1,100 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "userProfiles": {
+      ".read": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager')",
+      "$uid": {
+        ".read": "auth != null && (auth.uid == $uid || (root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager')))",
+        ".write": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || (root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager' && auth.uid != $uid && data.child('role').val() != 'owner' && newData.child('role').val() != 'owner'))",
+        ".validate": "newData.hasChildren(['username', 'fullName', 'email', 'role', 'branchId', 'active'])",
+        "role": {
+          ".validate": "newData.isString() && (newData.val() == 'owner' || newData.val() == 'general_manager' || newData.val() == 'general_accountant' || newData.val() == 'branch_manager' || newData.val() == 'branch_accountant' || newData.val() == 'employee' || newData.val() == 'gm' || newData.val() == 'chief_accountant' || newData.val() == 'branch_manager_accountant')"
+        },
+        "branchId": {
+          ".validate": "newData.isString() && (newData.val() == 'all' || newData.val() == 'ajman' || newData.val() == 'bani_yas' || newData.val() == 'aden')"
+        },
+        "username": {
+          ".validate": "newData.isString() && newData.val().length > 0"
+        },
+        "fullName": {
+          ".validate": "newData.isString()"
+        },
+        "email": {
+          ".validate": "newData.isString() && newData.val().length > 0"
+        },
+        "active": {
+          ".validate": "newData.isBoolean()"
+        },
+        "hidden": {
+          ".validate": "newData.isBoolean()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "branches": {
+      "$branchId": {
+        "operations": {
+          "buses": {
+            ".read": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager' || ((root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'employee' || root.child('userProfiles').child(auth.uid).child('role').val() == 'gm' || root.child('userProfiles').child(auth.uid).child('role').val() == 'chief_accountant' || root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_manager_accountant') && root.child('userProfiles').child(auth.uid).child('branchId').val() == $branchId))",
+            ".write": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager')"
+          },
+          "trips": {
+            ".read": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_accountant' || (root.child('userProfiles').child(auth.uid).child('branchId').val() == $branchId && (root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_accountant' || root.child('userProfiles').child(auth.uid).child('role').val() == 'employee' || root.child('userProfiles').child(auth.uid).child('role').val() == 'gm' || root.child('userProfiles').child(auth.uid).child('role').val() == 'chief_accountant' || root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_manager_accountant')))",
+            ".write": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager')"
+          },
+          "passengers": {
+            ".read": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_accountant' || (root.child('userProfiles').child(auth.uid).child('branchId').val() == $branchId && (root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_accountant' || root.child('userProfiles').child(auth.uid).child('role').val() == 'employee' || root.child('userProfiles').child(auth.uid).child('role').val() == 'gm' || root.child('userProfiles').child(auth.uid).child('role').val() == 'chief_accountant' || root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_manager_accountant')))",
+            ".write": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_accountant' || (root.child('userProfiles').child(auth.uid).child('branchId').val() == $branchId && (root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_accountant' || root.child('userProfiles').child(auth.uid).child('role').val() == 'employee')))"
+          },
+          "cargo": {
+            ".read": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_accountant' || (root.child('userProfiles').child(auth.uid).child('branchId').val() == $branchId && (root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_accountant' || root.child('userProfiles').child(auth.uid).child('role').val() == 'employee' || root.child('userProfiles').child(auth.uid).child('role').val() == 'gm' || root.child('userProfiles').child(auth.uid).child('role').val() == 'chief_accountant' || root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_manager_accountant')))",
+            ".write": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_accountant' || (root.child('userProfiles').child(auth.uid).child('branchId').val() == $branchId && (root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_accountant' || root.child('userProfiles').child(auth.uid).child('role').val() == 'employee')))"
+          },
+          "transitVisas": {
+            ".read": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_accountant' || (root.child('userProfiles').child(auth.uid).child('branchId').val() == $branchId && (root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_accountant' || root.child('userProfiles').child(auth.uid).child('role').val() == 'employee' || root.child('userProfiles').child(auth.uid).child('role').val() == 'gm' || root.child('userProfiles').child(auth.uid).child('role').val() == 'chief_accountant' || root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_manager_accountant')))",
+            ".write": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_accountant' || (root.child('userProfiles').child(auth.uid).child('branchId').val() == $branchId && (root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_accountant' || root.child('userProfiles').child(auth.uid).child('role').val() == 'employee')))"
+          }
+        },
+        "finance": {
+          "drivers": {
+            ".read": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_accountant' || (root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_accountant' && root.child('userProfiles').child(auth.uid).child('branchId').val() == $branchId))",
+            ".write": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_accountant' || (root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_accountant' && root.child('userProfiles').child(auth.uid).child('branchId').val() == $branchId))"
+          },
+          "vouchers": {
+            ".read": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_accountant' || (root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_accountant' && root.child('userProfiles').child(auth.uid).child('branchId').val() == $branchId))",
+            ".write": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_accountant' || (root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_accountant' && root.child('userProfiles').child(auth.uid).child('branchId').val() == $branchId))"
+          },
+          "debtInvoices": {
+            ".read": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_accountant' || (root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_accountant' && root.child('userProfiles').child(auth.uid).child('branchId').val() == $branchId))",
+            ".write": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_accountant' || (root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_accountant' && root.child('userProfiles').child(auth.uid).child('branchId').val() == $branchId))"
+          },
+          "payroll": {
+            ".read": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_accountant' || (root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_accountant' && root.child('userProfiles').child(auth.uid).child('branchId').val() == $branchId))",
+            ".write": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_accountant' || (root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_accountant' && root.child('userProfiles').child(auth.uid).child('branchId').val() == $branchId))"
+          }
+        },
+        "staff": {
+          "employees": {
+            ".read": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_accountant' || (root.child('userProfiles').child(auth.uid).child('branchId').val() == $branchId && (root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_accountant')))",
+            ".write": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager' || (root.child('userProfiles').child(auth.uid).child('branchId').val() == $branchId && (root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_accountant' || root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_accountant')))"
+          }
+        }
+      }
+    },
+    "branchAuditLogs": {
+      "$branchId": {
+        ".read": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_accountant' || (root.child('userProfiles').child(auth.uid).child('branchId').val() == $branchId && (root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_accountant')))",
+        ".write": false
+      }
+    },
+    "ticketCheckIns": {
+      "$ticketId": {
+        ".read": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_accountant' || root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_accountant' || root.child('userProfiles').child(auth.uid).child('role').val() == 'employee' || root.child('userProfiles').child(auth.uid).child('role').val() == 'gm' || root.child('userProfiles').child(auth.uid).child('role').val() == 'chief_accountant' || root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_manager_accountant')",
+        ".write": "auth != null && root.child('userProfiles').child(auth.uid).child('active').val() == true && (root.child('userProfiles').child(auth.uid).child('role').val() == 'owner' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'general_accountant' || root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_manager' || root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_accountant' || root.child('userProfiles').child(auth.uid).child('role').val() == 'employee' || root.child('userProfiles').child(auth.uid).child('role').val() == 'gm' || root.child('userProfiles').child(auth.uid).child('role').val() == 'chief_accountant' || root.child('userProfiles').child(auth.uid).child('role').val() == 'branch_manager_accountant')"
+      }
+    }
+  }
+}

@@ -27,6 +27,17 @@
       <p class="text-sm text-zinc-400 mt-2">إصدار رمز QR للتذكرة والتحقق منها وتسجيل الصعود عند الباص</p>
     </header>
 
+    <section id="barcodeLogin" class="panel rounded-2xl p-5 space-y-3 no-print">
+      <h2 class="font-bold text-amber-300">تسجيل الدخول</h2>
+      <p class="text-xs text-zinc-400">استخدم البريد الإلكتروني وكلمة مرور حساب Firebase المعتمد. يمكنك تسجيل الدخول من النظام الرئيسي أولاً، وستُحفظ الجلسة على هذا المتصفح.</p>
+      <form id="barcodeLoginForm" class="space-y-3">
+        <input id="barcodeLoginEmail" type="email" autocomplete="email" required class="w-full rounded-xl bg-zinc-900 border border-zinc-700 px-4 py-3 text-white" placeholder="البريد الإلكتروني">
+        <input id="barcodeLoginPassword" type="password" autocomplete="current-password" required class="w-full rounded-xl bg-zinc-900 border border-zinc-700 px-4 py-3 text-white" placeholder="كلمة المرور">
+        <button id="barcodeLoginButton" class="rounded-xl bg-amber-500 text-black font-bold px-5 py-3">دخول</button>
+      </form>
+      <p id="barcodeLoginMessage" class="text-sm" role="alert"></p>
+    </section>
+
     <section class="panel rounded-2xl p-5 space-y-3 no-print">
       <h2 class="font-bold text-amber-300">إصدار / طباعة باركود التذكرة</h2>
       <p class="text-xs text-zinc-400">أدخل رقم البوليصة الموجود في النظام. يحتوي الرمز على رقم التذكرة فقط، وتُقرأ من Firebase أو من نسخة مؤقتة عند تعذر الاتصال.</p>
@@ -74,20 +85,10 @@
   </main>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
+    import { authStateChanged, firebaseApp, firebaseAuth, readAuthProfile, signInWithEmail, signOutFirebase } from "./assets/js/firebase-auth.js";
     import { getDatabase, onValue, ref, runTransaction } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-database.js";
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyD_H3BtCl-rJbIH1upGF0Gou8h0mh8rItE",
-      authDomain: "wadi-bina1.firebaseapp.com",
-      databaseURL: "https://wadi-bina1-default-rtdb.europe-west1.firebasedatabase.app",
-      projectId: "wadi-bina1",
-      storageBucket: "wadi-bina1.firebasestorage.app",
-      messagingSenderId: "22682661405",
-      appId: "1:22682661405:web:a21858c1f36452e248ccf4",
-      measurementId: "G-4S3ZSECHPL"
-    };
-    const ticketDatabase = getDatabase(initializeApp(firebaseConfig));
+    const ticketDatabase = getDatabase(firebaseApp);
     const LOCAL_DATA_KEY = 'WADI_BINA_BRANCH_DATA';
     const CHECKINS_KEY = 'WADI_BINA_TICKET_CHECKINS';
     const CHECKIN_QUEUE_KEY = 'WADI_BINA_TICKET_CHECKIN_QUEUE';
@@ -99,6 +100,8 @@
     let scanner = null;
     let processingScan = false;
     let checkInSyncInFlight = false;
+    let realtimeListenersStarted = false;
+    const realtimeUnsubscribers = [];
 
     function readStoredRecords(value) {
       if (!value) return [];
@@ -181,7 +184,7 @@
     }
 
     async function syncPendingCheckIns() {
-      if (!navigator.onLine || checkInSyncInFlight) return;
+      if (!firebaseAuth.currentUser || !navigator.onLine || checkInSyncInFlight) return;
       const entries = Object.entries(pendingCheckIns);
       if (!entries.length) return;
       checkInSyncInFlight = true;
@@ -213,7 +216,6 @@
 
     loadLocalTickets();
     window.addEventListener('online', syncPendingCheckIns);
-    syncPendingCheckIns();
 
     function mergeTicketSources() {
       const tickets = new Map();
@@ -222,22 +224,77 @@
       passengerRecords = [...tickets.values()];
     }
 
-    for (const branchId of ['ajman', 'bani_yas', 'aden']) {
-      onValue(ref(ticketDatabase, `branches/${branchId}/operations/passengers`), snapshot => {
-        cloudPassengerRecords[branchId] = readStoredRecords(snapshot.val())
-          .map(ticket => ({ ...ticket, branchId: ticket.branchId || branchId }));
-        const cloudTickets = Object.values(cloudPassengerRecords).flat();
-        mergeTicketSources();
-        document.getElementById('dbStatus').textContent = cloudTickets.length
-          ? 'التذاكر المتاحة: ' + passengerRecords.length + ' (منها ' + cloudTickets.length + ' من Firebase)' +
-            (Object.keys(pendingCheckIns).length ? ` — تسجيلات صعود معلقة: ${Object.keys(pendingCheckIns).length}` : '')
-          : 'التذاكر المتاحة مؤقتاً: ' + localPassengerRecords.length;
-      }, error => {
-        document.getElementById('dbStatus').textContent = 'تعذر تحميل التذاكر من قاعدة البيانات. ' + error.message
-          + ' يمكن استخدام البيانات المحلية في هذا المتصفح.';
-        mergeTicketSources();
-      });
+    function startRealtimeListeners() {
+      if (realtimeListenersStarted || !firebaseAuth.currentUser) return;
+      realtimeListenersStarted = true;
+      for (const branchId of ['ajman', 'bani_yas', 'aden']) {
+        const unsubscribe = onValue(ref(ticketDatabase, `branches/${branchId}/operations/passengers`), snapshot => {
+          cloudPassengerRecords[branchId] = readStoredRecords(snapshot.val())
+            .map(ticket => ({ ...ticket, branchId: ticket.branchId || branchId }));
+          const cloudTickets = Object.values(cloudPassengerRecords).flat();
+          mergeTicketSources();
+          document.getElementById('dbStatus').textContent = cloudTickets.length
+            ? 'التذاكر المتاحة: ' + passengerRecords.length + ' (منها ' + cloudTickets.length + ' من Firebase)' +
+              (Object.keys(pendingCheckIns).length ? ` — تسجيلات صعود معلقة: ${Object.keys(pendingCheckIns).length}` : '')
+            : 'التذاكر المتاحة مؤقتاً: ' + localPassengerRecords.length;
+        }, error => {
+          document.getElementById('dbStatus').textContent = 'تعذر تحميل التذاكر من قاعدة البيانات. ' + error.message
+            + ' تحقق من صلاحيات الحساب أو استخدم البيانات المحلية.';
+          mergeTicketSources();
+        });
+        realtimeUnsubscribers.push(unsubscribe);
+      }
+      syncPendingCheckIns();
     }
+
+    authStateChanged(async user => {
+      const loginPanel = document.getElementById('barcodeLogin');
+      const loginMessage = document.getElementById('barcodeLoginMessage');
+      if (!user) {
+        realtimeUnsubscribers.splice(0).forEach(unsubscribe => unsubscribe());
+        realtimeListenersStarted = false;
+        if (scanner && scanner.isScanning) await scanner.stop();
+        document.getElementById('startScanner').disabled = false;
+        document.getElementById('stopScanner').disabled = true;
+        loginPanel.classList.remove('hidden');
+        document.getElementById('dbStatus').textContent = 'سجّل الدخول بحساب Firebase للوصول إلى التذاكر.';
+        return;
+      }
+      try {
+        const profile = await readAuthProfile(user);
+        document.getElementById('checkedInBy').value = profile.fullName || profile.username;
+        loginPanel.classList.add('hidden');
+        loginMessage.textContent = '';
+        startRealtimeListeners();
+      } catch (error) {
+        loginMessage.textContent = error.message || 'تعذر التحقق من صلاحيات الحساب.';
+        loginPanel.classList.remove('hidden');
+        try {
+          await signOutFirebase();
+        } catch (signOutError) {
+          console.error('تعذر إنهاء جلسة Firebase غير الصالحة:', signOutError);
+        }
+      }
+    });
+
+    document.getElementById('barcodeLoginForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = document.getElementById('barcodeLoginButton');
+      const message = document.getElementById('barcodeLoginMessage');
+      button.disabled = true;
+      message.textContent = '';
+      try {
+        await signInWithEmail(
+          document.getElementById('barcodeLoginEmail').value,
+          document.getElementById('barcodeLoginPassword').value
+        );
+        document.getElementById('barcodeLoginPassword').value = '';
+      } catch (error) {
+        message.textContent = error.message || 'تعذر تسجيل الدخول.';
+      } finally {
+        button.disabled = false;
+      }
+    });
     function normalizeTicketCode(text) {
       const match = String(text || '').trim().match(/^WADI-TICKET:(.+)$/i);
       return match ? match[1].trim() : null;
@@ -248,6 +305,10 @@
     }
 
     document.getElementById('generateButton').addEventListener('click', () => {
+      if (!firebaseAuth.currentUser) {
+        document.getElementById('generatorMessage').textContent = 'سجّل الدخول إلى Firebase أولاً.';
+        return;
+      }
       const id = document.getElementById('ticketNumber').value.trim();
       const message = document.getElementById('generatorMessage');
       const ticket = findTicket(id);
@@ -275,6 +336,10 @@
     });
 
     async function handleScan(decodedText) {
+      if (!firebaseAuth.currentUser) {
+        document.getElementById('scanResult').textContent = 'سجّل الدخول بحساب Firebase قبل مسح التذكرة.';
+        return;
+      }
       if (processingScan) return;
       processingScan = true;
       const result = document.getElementById('scanResult');
@@ -338,6 +403,11 @@
 
     document.getElementById('startScanner').addEventListener('click', async () => {
       const result = document.getElementById('scanResult');
+      if (!firebaseAuth.currentUser) {
+        result.textContent = 'سجّل الدخول بحساب Firebase قبل تشغيل الكاميرا.';
+        result.className = 'min-h-6 text-center font-bold text-red-400';
+        return;
+      }
       try {
         scanner = scanner || new Html5Qrcode('reader');
         await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 230, height: 230 } }, handleScan, () => {});
